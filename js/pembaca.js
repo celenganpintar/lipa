@@ -173,9 +173,11 @@
     s.flip = new St.PageFlip(wadah, {
       width: dasarW, height: dasarH, size: 'stretch',
       minWidth: s.lanskap ? 100 : Math.ceil(u.w / 2) + 1, maxWidth: 2000, minHeight: 100, maxHeight: 4000,
-      showCover: true, usePortrait: true, mobileScrollSupport: false, flippingTime: 600, maxShadowOpacity: 0.4,
+      showCover: true, usePortrait: true, mobileScrollSupport: false, flippingTime: 450, maxShadowOpacity: 0.4,
       drawShadow: true, startPage: mulai, disableFlipByClick: true, clickEventForward: true, swipeDistance: 30,
-      showPageCorners: true, autoSize: true, useMouseEvents: true
+      // gestur sentuh/mouse bawaan StPageFlip dimatikan: geseran hanya terhitung bila < 250 ms dan lipatan hanya
+      // bisa dari sudut, sehingga terasa kaku. Semua gestur ditangani sendiri di pasangKontrol().
+      showPageCorners: false, autoSize: true, useMouseEvents: false
     });
     s.flip.loadFromHTML(s.halamanEl);
     s.flipState = 'read';
@@ -322,6 +324,12 @@
   function jalankanAntre(gen) {
     var s = sesi;
     if (!s || s.sibuk || gen !== s.generasi) return;
+    // jangan menggambar PDF saat kertas sedang dibalik: animasi tetap mulus, gambar dilanjutkan sesudahnya
+    if (s.jenis === 'kertas' && s.flipState === 'flipping') {
+      clearTimeout(s.tundaAntre);
+      s.tundaAntre = setTimeout(function () { jalankanAntre(gen); }, 120);
+      return;
+    }
     var i = s.antre.shift();
     if (i === undefined) return;
     s.sibuk = true;
@@ -375,26 +383,37 @@
     g.addEventListener('input', function () { $('#labelHal', a).textContent = g.value + ' / ' + s.n; tahanBilah(); });
     g.addEventListener('change', function () { lompat(Number(g.value) - 1); });
 
+    // geser: halaman langsung dibalik begitu jari bergeser ±22 px ke samping (tidak menunggu jari diangkat);
+    // jentikan cepat yang pendek juga terhitung. Berlaku untuk efek Kertas maupun Geser.
     // ketuk: kiri = mundur, kanan = maju, tengah = tampil/sembunyi bilah, ketuk 2x tengah = zoom
     var pg = $('#panggung', a), mulai = null, ketukTerakhir = 0, waktuKetuk = null;
-    pg.addEventListener('pointerdown', function (e) { mulai = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+    var AMBANG_GESER = 22, AMBANG_JENTIK = 12;
+    var mendatar = function (dx, dy) { return Math.abs(dx) > Math.abs(dy) * 1.2; };
+    var balikArah = function (dx) { if (dx < 0) berikut(); else sebelum(); };
+    pg.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) { mulai = null; return; } // jari kedua (cubit) membatalkan
+      mulai = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, dibalik: false };
+    }, true);
+    pg.addEventListener('pointermove', function (e) {
+      if (!mulai || mulai.dibalik || e.pointerId !== mulai.id || !s.n) return;
+      var dx = e.clientX - mulai.x, dy = e.clientY - mulai.y;
+      if (Math.abs(dx) >= AMBANG_GESER && mendatar(dx, dy)) { mulai.dibalik = true; balikArah(dx); }
+    }, true);
+    pg.addEventListener('pointercancel', function () { mulai = null; }, true);
     pg.addEventListener('pointerup', function (e) {
-      if (!mulai || !s.n) return;
+      if (!mulai || e.pointerId !== mulai.id || !s.n) { mulai = null; return; }
       var dx = e.clientX - mulai.x, dy = e.clientY - mulai.y, dt = Date.now() - mulai.t;
       var m = mulai; mulai = null;
-      if (s.jenis === 'geser' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { if (dx < 0) berikut(); else sebelum(); return; }
+      if (m.dibalik) return;
+      if (Math.abs(dx) >= AMBANG_JENTIK && dt < 250 && mendatar(dx, dy)) { balikArah(dx); return; }
       if (Math.abs(dx) > 10 || Math.abs(dy) > 10 || dt > 400) return;
-      // tunggu sebentar: bila StPageFlip sudah membalik (klik tepat di sudut), jangan membalik dua kali
-      setTimeout(function () {
-        if (sesi !== s || (s.jenis === 'kertas' && (s.flipState === 'flipping' || s.flipState === 'user_fold'))) return;
-        var r = pg.getBoundingClientRect(), rel = (m.x - r.left) / r.width;
-        if (rel < 0.28) { sebelum(); return; }
-        if (rel > 0.72) { berikut(); return; }
-        var kini = Date.now();
-        if (kini - ketukTerakhir < 300) { clearTimeout(waktuKetuk); ketukTerakhir = 0; bukaZoom(); return; }
-        ketukTerakhir = kini;
-        waktuKetuk = setTimeout(tukarBilah, 260);
-      }, 40);
+      var r = pg.getBoundingClientRect(), rel = (m.x - r.left) / r.width;
+      if (rel < 0.28) { sebelum(); return; }
+      if (rel > 0.72) { berikut(); return; }
+      var kini = Date.now();
+      if (kini - ketukTerakhir < 300) { clearTimeout(waktuKetuk); ketukTerakhir = 0; bukaZoom(); return; }
+      ketukTerakhir = kini;
+      waktuKetuk = setTimeout(tukarBilah, 260);
     }, true);
     pg.addEventListener('wheel', function (e) {
       if (e.ctrlKey || !s.n || s._roda) return;

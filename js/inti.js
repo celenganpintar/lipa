@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var L = window.Lipa = window.Lipa || {};
-  L.VERSI = '1.0.0';
+  L.VERSI = '1.0.1';
 
   /* ================= DOM & format ================= */
   var $ = function (s, r) { return (r || document).querySelector(s); };
