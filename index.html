@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Lipa · Rak Buku Digital</title>
-  <meta name="description" content="Lipa — rak buku digital untuk membaca PDF dengan efek membalik halaman seperti buku sungguhan.">
-  <meta name="theme-color" content="#FBF3E0">
+  <title>Afilio · Rak Buku Digital</title>
+  <meta name="description" content="Afilio — rak buku digital untuk membaca PDF dengan efek membalik halaman seperti buku sungguhan.">
+  <meta name="theme-color" content="#F5F6FA">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Lipa">
+  <meta name="apple-mobile-web-app-title" content="Afilio">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" href="./favicon.png">
-  <link rel="apple-touch-icon" href="./icons/lipa-180.png">
-  <link rel="preload" href="./fonts/fredoka-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="./fonts/quicksand-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="apple-touch-icon" href="./icons/afilio-180.png">
+  <link rel="preload" href="./fonts/bai-jamjuree-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/bai-jamjuree-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/tema-mono.css">
   <link rel="preconnect" href="https://accounts.google.com">
   <script>
     (function () { try { var p = JSON.parse(localStorage.getItem('lipa:pref') || '{}'); var g = p.tema === 'gelap' || ((!p.tema || p.tema === 'sistem') && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.tema = g ? 'gelap' : 'terang'; } catch (e) { } })();
@@ -98,7 +99,7 @@
   <main id="tampilan" tabindex="-1"></main>
   <nav id="nav-bawah" class="nav-bawah" hidden></nav>
   <div id="toast-wadah" aria-live="polite"></div>
-  <noscript><p style="padding:24px;font-family:sans-serif">Lipa membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
+  <noscript><p style="padding:24px;font-family:sans-serif">Afilio membutuhkan JavaScript. Aktifkan JavaScript di browser Anda.</p></noscript>
 
   <script src="./vendor/gsap.min.js" defer></script>
   <script src="./vendor/ScrollTrigger.min.js" defer></script>

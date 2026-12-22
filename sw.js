@@ -2,7 +2,7 @@
  * Cangkang aplikasi disimpan saat dipasang (cache-first, buka instan & bisa offline).
  * Sampul dari Google Drive disimpan saat pertama tampil. PDF disimpan oleh aplikasi di cache "lipa-pdf-v1".
  * SETIAP MEMPERBARUI FRONTEND: naikkan angka VERSI di bawah agar HP pembaca mengambil versi baru. */
-const VERSI = '1.1.0';
+const VERSI = '1.2.1';
 const CACHE_SHELL = 'lipa-shell-' + VERSI;
 const CACHE_SAMPUL = 'lipa-sampul-v1';
 const CACHE_RUNTIME = 'lipa-runtime-' + VERSI;
@@ -12,6 +12,7 @@ const SHELL = [
   './manifest.json',
   './favicon.png',
   './css/style.css',
+  './css/tema-mono.css',
   './js/admin.js',
   './js/akun.js',
   './js/anim.js',
@@ -25,33 +26,17 @@ const SHELL = [
   './vendor/lenis.min.js',
   './vendor/motion.min.js',
   './vendor/page-flip.min.js',
-  './fonts/fredoka-latin-500-normal.woff2',
-  './fonts/fredoka-latin-600-normal.woff2',
-  './fonts/fredoka-latin-700-normal.woff2',
-  './fonts/oswald-latin-700-normal.woff2',
-  './fonts/quicksand-latin-400-normal.woff2',
-  './fonts/quicksand-latin-500-normal.woff2',
-  './fonts/quicksand-latin-600-normal.woff2',
-  './fonts/quicksand-latin-700-normal.woff2',
-  './img/lilo-admin.webp',
-  './img/lilo-avatar-128.webp',
-  './img/lilo-avatar.webp',
-  './img/lilo-baca.webp',
-  './img/lilo-bagikan.webp',
-  './img/lilo-lanjutkan-membaca.webp',
-  './img/lilo-malam.webp',
-  './img/lilo-offline.webp',
-  './img/lilo-pencarian.webp',
-  './img/lilo-rak-buku.webp',
-  './img/lilo-sambutan.webp',
-  './img/lilo-selesai.webp',
-  './img/lilo-tidak-ditemukan.webp',
-  './img/lilo-unduh.webp',
-  './icons/lipa-180.png',
-  './icons/lipa-192.png',
-  './icons/lipa-32.png',
-  './icons/lipa-512.png',
-  './icons/lipa-maskable-512.png',
+  './fonts/bai-jamjuree-latin-400-normal.woff2',
+  './fonts/bai-jamjuree-latin-500-normal.woff2',
+  './fonts/bai-jamjuree-latin-600-normal.woff2',
+  './fonts/bai-jamjuree-latin-700-normal.woff2',
+  './img/afilio-logo.webp',
+  './img/afilio-simbol.webp',
+  './icons/afilio-180.png',
+  './icons/afilio-192.png',
+  './icons/afilio-32.png',
+  './icons/afilio-512.png',
+  './icons/afilio-maskable-512.png',
   './vendor/pdfjs/pdf.min.mjs',
   './vendor/pdfjs/pdf.worker.min.mjs',
   './js/config.js'
