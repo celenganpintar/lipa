@@ -1,9 +1,9 @@
 /* Lipa — inti.js
- * Alat bersama: DOM, format, penyimpanan lokal, klien API (anti-ganda), katalog, progres, cache offline, toast, lembar bawah, dan router. */
+ * Alat bersama: DOM, format, penyimpanan lokal, klien API (anti-ganda), sesi pembaca & admin, katalog, progres, cache offline, toast, lembar bawah, dan router. */
 (function () {
   'use strict';
   var L = window.Lipa = window.Lipa || {};
-  L.VERSI = '1.0.1';
+  L.VERSI = '1.1.0';
 
   /* ================= DOM & format ================= */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -62,6 +62,8 @@
     offline: new Set(),
     online: navigator.onLine !== false,
     admin: simpan.get('lipa:admin', null),
+    pembaca: simpan.get('lipa:pembaca', null),
+    alasanKeluar: null,
     katalogDiambil: 0
   };
   function simpanPref() { simpan.set('lipa:pref', S.pref); }
@@ -78,15 +80,20 @@
   var CFG = window.LIPA_CONFIG || {};
   function gasUrl() { return String(CFG.GAS_URL || '').trim(); }
   function konfigSiap() { var u = gasUrl(); return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\//.test(u); }
-  var AKSI_PUBLIK = { ping: 1, katalog: 1, logBaca: 1, login: 1 };
-  var AKSI_BACA = { ping: 1, katalog: 1, adminBoot: 1, dashboard: 1 };
+  var AKSI_PUBLIK = { ping: 1, infoMasuk: 1, masukPembaca: 1, login: 1 };
+  var AKSI_PEMBACA = { katalog: 1, logBaca: 1 };
+  var AKSI_BACA = { ping: 1, infoMasuk: 1, katalog: 1, adminBoot: 1, dashboard: 1, pembacaDaftar: 1 };
   var _jalan = {};
   var _epoch = 0;
 
   function api(aksi, data, opsi) {
     opsi = opsi || {};
     var badan = Object.assign({ aksi: aksi }, data || {});
-    if (!AKSI_PUBLIK[aksi]) {
+    if (AKSI_PEMBACA[aksi]) {
+      var tk = tokenBaca();
+      if (!tk) return Promise.reject(new ApiGalat('Silakan masuk dengan akun Google untuk membaca.', 'SESI_PEMBACA'));
+      badan.token = tk;
+    } else if (!AKSI_PUBLIK[aksi]) {
       if (!S.admin || !S.admin.token) return Promise.reject(new ApiGalat('Sesi tidak sah. Silakan masuk lagi.', 'SESI'));
       badan.token = S.admin.token;
     }
@@ -112,6 +119,8 @@
         try { j = JSON.parse(t); } catch (e) { throw new ApiGalat('Server membalas tidak valid. Pastikan URL /exec benar dan akses "Siapa saja".', 'BALASAN'); }
         if (!j.ok) {
           if (j.kode === 'SESI') { aturAdmin(null); kirim('sesi-habis'); }
+          if (j.kode === 'SESI_PEMBACA' && AKSI_PEMBACA[badan.aksi]) sesiPembacaHabis(badan.token);
+          if (j.kode === 'AKSES_DICABUT') cabutAkses((j.data && j.data.email) || '');
           throw new ApiGalat(j.pesan || 'Permintaan gagal.', j.kode, j.data);
         }
         return j.data;
@@ -127,6 +136,34 @@
     if (S.admin) simpan.set('lipa:admin', S.admin); else simpan.del('lipa:admin');
   }
   function adminAktif() { return !!(S.admin && S.admin.token && S.admin.kedaluwarsa > Date.now() + 60000); }
+
+  /* ================= sesi pembaca (akun Google terdaftar) ================= */
+  function aturPembaca(sesi) {
+    S.pembaca = sesi && sesi.token ? { token: sesi.token, kedaluwarsa: sesi.kedaluwarsa, email: sesi.email || '', nama: sesi.nama || '', foto: sesi.foto || '' } : null;
+    if (S.pembaca) simpan.set('lipa:pembaca', S.pembaca); else simpan.del('lipa:pembaca');
+  }
+  function pembacaMasuk() { return !!(S.pembaca && S.pembaca.token); }
+  /** Boleh membuka rak & buku: pembaca sudah masuk, atau Admin sedang masuk di perangkat ini. */
+  function bolehBaca() { return pembacaMasuk() || adminAktif(); }
+  function tokenBaca() { return pembacaMasuk() ? S.pembaca.token : adminAktif() ? S.admin.token : ''; }
+  function sesiPembacaHabis(tokenDipakai) {
+    if (S.pembaca && tokenDipakai === S.pembaca.token) aturPembaca(null);
+    else if (S.admin && tokenDipakai === S.admin.token) { aturAdmin(null); kirim('sesi-habis'); }
+    S.alasanKeluar = { alasan: 'sesi' };
+    kirim('pembaca-keluar', S.alasanKeluar);
+  }
+  /** Email dicabut Admin: keluar, lalu hapus katalog, buku offline, dan sampul dari perangkat ini. */
+  function cabutAkses(email) {
+    aturPembaca(null);
+    S.katalog = null; simpan.del('lipa:katalog'); petakan();
+    S.offline = new Set();
+    var hapusCache = function () { if ('caches' in window) { caches.delete(CACHE_PDF).catch(function () { }); caches.delete('lipa-sampul-v1').catch(function () { }); } };
+    hapusCache();
+    // sampul yang sedang diunduh service worker bisa tersimpan lagi sesaat kemudian, jadi hapus ulang
+    setTimeout(hapusCache, 1500); setTimeout(hapusCache, 6000);
+    S.alasanKeluar = { alasan: 'dicabut', email: email };
+    kirim('pembaca-keluar', S.alasanKeluar);
+  }
 
   /* ================= katalog ================= */
   var _peta = { buku: {}, rak: {} };
@@ -149,11 +186,15 @@
     terbaru: function () { return katalog.buku().slice().sort(function (a, b) { return String(b.dibuat).localeCompare(String(a.dibuat)); })[0] || null; },
     /** Ambil katalog dari server. Kembali true bila ada perubahan. */
     muat: function (paksa) {
-      if (!konfigSiap()) return Promise.resolve(false);
+      if (!konfigSiap() || !bolehBaca()) return Promise.resolve(false);
       if (!paksa && Date.now() - S.katalogDiambil < 15000) return Promise.resolve(false);
       var versi = S.katalog && !paksa ? S.katalog.versi : undefined;
       return api('katalog', versi ? { versi: versi } : {}).then(function (d) {
         S.katalogDiambil = Date.now();
+        if (d.sesiBaru) {
+          if (S.pembaca) { S.pembaca.token = d.sesiBaru.token; S.pembaca.kedaluwarsa = d.sesiBaru.kedaluwarsa; simpan.set('lipa:pembaca', S.pembaca); }
+          delete d.sesiBaru;
+        }
         if (d.tidakBerubah) return false;
         S.katalog = d;
         simpan.set('lipa:katalog', d);
@@ -404,6 +445,7 @@
     $: $, $$: $$, esc: esc, ikon: ikon, el: el, fmtUkuran: fmtUkuran, fmtRelatif: fmtRelatif, salam: salam, hariIni: hariIni, tunggu: tunggu, normal: normal,
     simpan: simpan, simpanPref: simpanPref, idPerangkat: idPerangkat, kirim: kirim, dengar: dengar,
     api: api, ApiGalat: ApiGalat, konfigSiap: konfigSiap, gasUrl: gasUrl, aturAdmin: aturAdmin, adminAktif: adminAktif,
+    aturPembaca: aturPembaca, pembacaMasuk: pembacaMasuk, bolehBaca: bolehBaca, tokenBaca: tokenBaca,
     katalog: katalog, urlDrive: urlDrive, simpanProgres: simpanProgres, persen: persen, terakhirDibaca: terakhirDibaca,
     favorit: favorit, tukarFavorit: tukarFavorit,
     daftarOffline: daftarOffline, hapusOffline: hapusOffline, unduhPdf: unduhPdf, ambilOffline: ambilOffline, simpanOffline: simpanOffline,

@@ -2,7 +2,7 @@
  * Cangkang aplikasi disimpan saat dipasang (cache-first, buka instan & bisa offline).
  * Sampul dari Google Drive disimpan saat pertama tampil. PDF disimpan oleh aplikasi di cache "lipa-pdf-v1".
  * SETIAP MEMPERBARUI FRONTEND: naikkan angka VERSI di bawah agar HP pembaca mengambil versi baru. */
-const VERSI = '1.0.1';
+const VERSI = '1.1.0';
 const CACHE_SHELL = 'lipa-shell-' + VERSI;
 const CACHE_SAMPUL = 'lipa-sampul-v1';
 const CACHE_RUNTIME = 'lipa-runtime-' + VERSI;
@@ -13,6 +13,7 @@ const SHELL = [
   './favicon.png',
   './css/style.css',
   './js/admin.js',
+  './js/akun.js',
   './js/anim.js',
   './js/app.js',
   './js/inti.js',

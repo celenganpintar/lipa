@@ -1,9 +1,9 @@
 /* Lipa — app.js
- * Menyalakan aplikasi: tema, service worker (PWA), rute, tautan langsung (?buku=, ?rak=, ?admin), sinkron katalog,
- * status online/offline, tarik-untuk-segarkan, dan tombol pasang aplikasi. */
+ * Menyalakan aplikasi: tema, service worker (PWA), rute (dengan gerbang Masuk pembaca), tautan langsung (?buku=, ?rak=, ?admin),
+ * sinkron katalog, status online/offline, tarik-untuk-segarkan, dan tombol pasang aplikasi. */
 (function () {
   'use strict';
-  var L = window.Lipa, S = L.S, $ = L.$, T = L.tampilan, A = L.admin, P = L.pembaca, K = L.katalog;
+  var L = window.Lipa, S = L.S, $ = L.$, T = L.tampilan, A = L.admin, P = L.pembaca, K = L.katalog, AK = L.akun;
 
   /* ---------- tema ---------- */
   var mqGelap = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -67,14 +67,23 @@
       fn(p, q, o);
     };
   }
-  L.rute('/', halaman(T.beranda));
-  L.rute('/rak', halaman(T.rak));
-  L.rute('/rak/:id', halaman(T.rakIsi));
-  L.rute('/cari', halaman(T.cari));
-  L.rute('/favorit', halaman(T.favorit));
-  L.rute('/pengaturan', halaman(T.pengaturan));
-  L.rute('/buku/:id', halaman(T.detail));
+  /** Rute pembaca: wajib masuk dengan akun Google terdaftar (atau sesi Admin). Tujuan tetap diingat lewat #hash. */
+  function halamanPembaca(fn) {
+    var h = halaman(fn);
+    return function (p, q, o) {
+      if (!L.bolehBaca()) { if (P.terbuka()) P.tutup(); AK.layar(o); return; }
+      h(p, q, o);
+    };
+  }
+  L.rute('/', halamanPembaca(T.beranda));
+  L.rute('/rak', halamanPembaca(T.rak));
+  L.rute('/rak/:id', halamanPembaca(T.rakIsi));
+  L.rute('/cari', halamanPembaca(T.cari));
+  L.rute('/favorit', halamanPembaca(T.favorit));
+  L.rute('/pengaturan', halamanPembaca(T.pengaturan));
+  L.rute('/buku/:id', halamanPembaca(T.detail));
   L.rute('/baca/:id', function (p, q, o) {
+    if (!L.bolehBaca()) { if (P.terbuka()) P.tutup(); AK.layar(o); return; }
     if (!$('#tampilan').children.length) T.detail({ id: p.id }, {}, { gulir: 0, diam: true });
     if (!o.diam || !P.terbuka()) P.buka(p.id);
   });
@@ -83,6 +92,7 @@
   L.rute('/admin/upload', halaman(A.upload));
   L.rute('/admin/rak', halaman(A.rak));
   L.rute('/admin/pengaturan', halaman(A.pengaturan));
+  L.rute('/admin/pembaca', halaman(A.pembaca));
 
   /* ---------- tautan langsung dari luar (?buku= / ?rak= / ?admin) ---------- */
   (function () {
@@ -114,7 +124,7 @@
   });
 
   /* ---------- sinkron katalog ---------- */
-  var RUTE_TENANG = /^\/(cari|admin\/upload|admin\/pengaturan)/;
+  var RUTE_TENANG = /^\/(cari|admin\/upload|admin\/pengaturan|admin\/pembaca)/;
   L.dengar('katalog', function () {
     var j = L.urai().jalur;
     if (RUTE_TENANG.test(j) || document.querySelector('.latar')) return;
@@ -122,12 +132,23 @@
     L.tampilkan({ diam: true });
   });
   function segarkanKatalog(paksa) {
-    if (!S.online || !L.konfigSiap()) return Promise.resolve(false);
+    if (!S.online || !L.konfigSiap() || !L.bolehBaca()) return Promise.resolve(false);
     return K.muat(paksa).catch(function (e) {
       if (!K.ada()) L.toast(e.pesan || 'Gagal memuat daftar buku.', 'galat', { durasi: 5000, aksi: { label: 'Coba lagi', fn: function () { segarkanKatalog(true); } } });
       return false;
     });
   }
+  /* ---------- masuk & keluar pembaca ---------- */
+  L.dengar('pembaca-masuk', function () {
+    L.tampilkan();
+    segarkanKatalog(true);
+  });
+  L.dengar('pembaca-keluar', function () {
+    if (L.bolehBaca() || /^\/admin/.test(L.urai().jalur)) return;
+    if (P.terbuka()) return;               // jangan memotong orang yang sedang membaca; gerbang berlaku saat buku ditutup
+    L.tutupSemuaLembar();
+    L.tampilkan();
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && Date.now() - S.katalogDiambil > 60000) segarkanKatalog(false);
   });
@@ -143,7 +164,7 @@
   /* ---------- tarik untuk menyegarkan (Beranda, Rak, Favorit) ---------- */
   (function () {
     var y0 = null, tarik = 0, ind = null;
-    function boleh() { return /^\/(|rak|favorit)$/.test(L.urai().jalur) && !P.terbuka() && !document.querySelector('.latar, #splash'); }
+    function boleh() { return /^\/(|rak|favorit)$/.test(L.urai().jalur) && L.bolehBaca() && !P.terbuka() && !document.querySelector('.latar, #splash'); }
     window.addEventListener('touchstart', function (e) { y0 = window.scrollY <= 0 && boleh() ? e.touches[0].clientY : null; tarik = 0; }, { passive: true });
     window.addEventListener('touchmove', function (e) {
       if (y0 == null) return;

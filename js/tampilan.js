@@ -254,6 +254,7 @@
   T.pengaturan = function (p, q, o) {
     var pr = S.pref;
     var h = '<div class="halaman"><header><h1 class="judul-layar" data-judul>Pengaturan</h1></header>' +
+      (L.akun ? L.akun.kartu() : '') +
       '<section class="seksi"><h2 class="judul-seksi" data-judul>Tampilan</h2><div class="kartu grup" data-muncul>' +
       '<div class="baris-set kolom"><span class="label">Tema aplikasi</span>' + segmen('tema', [['terang', 'Terang'], ['gelap', 'Gelap'], ['sistem', 'Sistem']], pr.tema) + '</div>' +
       '<div class="baris-set kolom"><span class="label">Mode baca bawaan</span>' + segmen('modeBaca', [['terang', 'Terang'], ['sepia', 'Sepia'], ['malam', 'Malam']], pr.modeBaca) + '</div>' +
@@ -269,6 +270,7 @@
       '<button type="button" class="tautan" data-logo style="align-self:center;font:700 26px var(--f-display);color:var(--muted);letter-spacing:.1em;padding:8px 20px" aria-label="Logo Lipa">LIPA</button>' +
       '</div>';
     T.render(h, { nav: 'pembaca', navAktif: 'pengaturan', gulir: o.gulir, diam: o.diam, judul: 'Pengaturan' });
+    if (L.akun) L.akun.pasangKartu();
     $$('[data-segmen]').forEach(function (sg) {
       sg.addEventListener('click', function (e) {
         var b = e.target.closest('button'); if (!b) return;

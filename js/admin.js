@@ -1,6 +1,6 @@
 /* Lipa — admin.js
  * Panel Admin: masuk PIN (dengan wajib ganti PIN awal), Dashboard, Kelola Buku, Upload/Edit (upload berpotongan + sampul otomatis),
- * Kelola Rak (seret untuk mengurutkan), dan Pengaturan Admin (kunci Drive, PIN, migrasi). */
+ * Kelola Rak (seret untuk mengurutkan), Kelola Pembaca (email Google yang boleh masuk), dan Pengaturan Admin (kunci Drive, Client ID Google, PIN, migrasi). */
 (function () {
   'use strict';
   var L = window.Lipa, S = L.S, $ = L.$, $$ = L.$$, esc = L.esc, ikon = L.ikon, T = L.tampilan;
@@ -164,9 +164,13 @@
     var pakai = dr.batas ? Math.min(100, dr.terpakai / dr.batas * 100) : 0;
     var h = '<div class="halaman"><header class="kepala-admin"><div class="avatar"><img src="img/lilo-admin.webp" alt="" width="46" height="46"></div>' +
       '<div class="isi"><div class="judul-kartu" style="font:700 22px/1.1 var(--f-display)">Halo, Admin</div><span class="pil-admin">MODE ADMIN</span></div>' +
+      '<a class="ikon-btn" href="#/admin/pembaca" aria-label="Kelola pembaca">' + ikon('users') + '</a>' +
       '<a class="ikon-btn" href="#/admin/pengaturan" aria-label="Pengaturan admin">' + ikon('settings') + '</a></header>';
     if (!A.data.rahasia || !A.data.rahasia.DRIVE_API_KEY || !A.data.rahasia.DRIVE_API_KEY.ada) {
       h += '<a class="banner kuning" href="#/admin/pengaturan" style="text-decoration:none" data-muncul>' + ikon('key-round') + '<span>Pasang API key Google Drive agar pembaca bisa membuka buku. Ketuk untuk mengatur.</span></a>';
+    }
+    if (!(A.data.pengaturan || {}).GOOGLE_CLIENT_ID) {
+      h += '<a class="banner kuning" href="#/admin/pengaturan" style="text-decoration:none" data-muncul>' + ikon('users') + '<span>Pasang Google Client ID agar pembaca bisa masuk dengan akun Google. Ketuk untuk mengatur.</span></a>';
     }
     h += '<div class="grid-stat">' +
       stat('Total Buku', d.totalBuku, true) + stat('Total Rak', d.totalRak) + stat('Disembunyikan', d.sembunyi) + stat('Total Ukuran', L.fmtUkuran(d.totalUkuran)) + '</div>' +
@@ -601,6 +605,170 @@
     });
   }
 
+  /* ================= Kelola Pembaca ================= */
+  var RE_EMAIL = /^[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
+  try { A.dataPembaca = JSON.parse(sessionStorage.getItem('lipa:adminPembaca')) || null; } catch (e) { A.dataPembaca = null; }
+  function muatPembaca() {
+    return L.api('pembacaDaftar').then(function (d) {
+      A.dataPembaca = d;
+      try { sessionStorage.setItem('lipa:adminPembaca', JSON.stringify(d)); } catch (e) { }
+      return d;
+    });
+  }
+  function segarkanPembaca() {
+    return muatPembaca().then(function () { if (L.urai().jalur === '/admin/pembaca') L.tampilkan({ diam: true }); }).catch(galatAdmin);
+  }
+  function pembacaEmail(email) { return ((A.dataPembaca && A.dataPembaca.pembaca) || []).filter(function (x) { return x.email === email; })[0] || null; }
+
+  A.pembaca = A.jaga(function (p, q, o) {
+    var d = A.dataPembaca, kata = L.normal(q.q || ''), fStatus = q.status || '';
+    var h = '<div class="halaman"><header class="baris">' + T.tombolKembali('Kembali') + '<h1 class="judul-layar isi" data-judul>Pembaca</h1>' +
+      '<button type="button" class="tombol kuning kecil" data-tambah>' + ikon('plus', 'kecil') + 'Tambah</button></header>';
+    if (!d) {
+      h += '<div class="daftar">' + [1, 2, 3].map(function () { return '<div class="skel" style="height:78px;border-radius:20px"></div>'; }).join('') + '</div>';
+      T.render(h + '</div>', { nav: 'admin', navAktif: '', gulir: o.gulir, diam: o.diam, judul: 'Kelola Pembaca' });
+      $('[data-tambah]').onclick = function () { formPembaca(null); };
+      muatPembaca().then(function () { if (L.urai().jalur === '/admin/pembaca') L.tampilkan({ diam: true }); }).catch(galatAdmin);
+      return;
+    }
+    var semua = d.pembaca || [], aktif = semua.filter(function (x) { return x.status === 'Aktif'; }).length;
+    var daftar = semua.filter(function (x) {
+      if (fStatus && x.status !== fStatus) return false;
+      return !kata || L.normal(x.email + ' ' + x.nama).indexOf(kata) >= 0;
+    });
+    function tautan(perubahan) {
+      var nq = Object.assign({ q: q.q || '', status: fStatus }, perubahan);
+      var t = Object.keys(nq).filter(function (k) { return nq[k]; }).map(function (k) { return k + '=' + encodeURIComponent(nq[k]); }).join('&');
+      return '#/admin/pembaca' + (t ? '?' + t : '');
+    }
+    if (!d.clientId) h += '<a class="banner kuning" href="#/admin/pengaturan" style="text-decoration:none" data-muncul>' + ikon('key-round') + '<span>Login Google belum aktif. Pasang Google Client ID dulu agar pembaca bisa masuk.</span></a>';
+    h += '<p class="teks-kecil" data-muncul>Hanya email di daftar ini yang bisa masuk dan membaca. Email yang dihapus atau dinonaktifkan langsung kehilangan akses.</p>';
+    if (semua.length) {
+      h += '<label class="cari" data-muncul><span class="sr">Cari email atau nama</span>' + ikon('search') + '<input id="cariPembaca" type="search" placeholder="Cari email atau nama" value="' + esc(q.q || '') + '" autocomplete="off"></label>' +
+        '<div class="baris" style="gap:8px" data-muncul>' +
+        '<a class="lencana hijau" style="height:30px;padding:0 12px;text-decoration:none' + (fStatus === 'Aktif' ? ';outline:2px solid var(--ink)' : '') + '" href="' + tautan({ status: fStatus === 'Aktif' ? '' : 'Aktif' }) + '">Aktif · ' + aktif + '</a>' +
+        '<a class="lencana abu" style="height:30px;padding:0 12px;text-decoration:none' + (fStatus === 'Nonaktif' ? ';outline:2px solid var(--ink)' : '') + '" href="' + tautan({ status: fStatus === 'Nonaktif' ? '' : 'Nonaktif' }) + '">Nonaktif · ' + (semua.length - aktif) + '</a>' +
+        '<span class="teks-kecil" style="margin-left:auto">' + semua.length + ' terdaftar</span></div>';
+    }
+    if (!semua.length) h += T.kosong('lilo-sambutan', 'Belum ada pembaca', 'Tambahkan email Google pembaca. Mereka bisa langsung masuk setelah ditambahkan.', '<button type="button" class="tombol kuning sedang" data-tambah>' + ikon('plus', 'kecil') + 'Tambah Pembaca</button>');
+    else if (!daftar.length) h += T.kosong('lilo-tidak-ditemukan', 'Tidak ada yang cocok', 'Ubah kata pencarian atau filter.');
+    else h += '<div class="daftar">' + daftar.map(barisPembaca).join('') + '</div>';
+    T.render(h + '</div>', { nav: 'admin', navAktif: '', gulir: o.gulir, diam: o.diam, judul: 'Kelola Pembaca' });
+
+    $$('[data-tambah]').forEach(function (b) { b.onclick = function () { formPembaca(null); }; });
+    $$('[data-aksi-pembaca]').forEach(function (b) { b.onclick = function () { menuPembaca(pembacaEmail(b.dataset.aksiPembaca)); }; });
+    var cari = $('#cariPembaca'), waktu;
+    if (cari) cari.addEventListener('input', function () {
+      clearTimeout(waktu);
+      waktu = setTimeout(function () { history.replaceState(null, '', tautan({ q: cari.value })); L.tampilkan({ diam: true }); var c = $('#cariPembaca'); c.focus(); c.setSelectionRange(c.value.length, c.value.length); }, 300);
+    });
+    if (!o.diam) muatPembaca().then(function (baru) {
+      if (L.urai().jalur === '/admin/pembaca' && JSON.stringify(baru) !== JSON.stringify(d)) L.tampilkan({ diam: true });
+    }).catch(galatAdmin);
+  });
+
+  function barisPembaca(x) {
+    var huruf = esc(String(x.nama || x.email).charAt(0).toUpperCase());
+    var masuk = x.terakhir ? 'Masuk ' + L.fmtRelatif(Date.parse(x.terakhir)) : 'Belum pernah masuk';
+    return '<div class="baris-item" data-kartu><span class="foto-akun' + (x.status === 'Aktif' ? '' : ' redup') + '" aria-hidden="true"><b>' + huruf + '</b></span>' +
+      '<div class="isi tumpuk" style="gap:4px"><div class="judul-buku">' + esc(x.nama || x.email) + '</div>' +
+      (x.nama ? '<div class="teks-kecil potong">' + esc(x.email) + '</div>' : '') +
+      '<div class="baris" style="gap:8px"><span class="lencana ' + (x.status === 'Aktif' ? 'hijau' : 'abu') + ' kecil">' + x.status + '</span><span class="teks-kecil potong">' + esc(masuk) + '</span></div></div>' +
+      '<button type="button" class="ikon-btn" style="border:0;background:none" data-aksi-pembaca="' + esc(x.email) + '" aria-label="Aksi untuk ' + esc(x.email) + '">' + ikon('ellipsis-vertical') + '</button></div>';
+  }
+
+  function menuPembaca(x) {
+    if (!x) return;
+    var aktif = x.status === 'Aktif';
+    var lb = L.bukaLembar('<h3 style="font-size:18px;text-transform:none;font-family:var(--f-body);overflow-wrap:anywhere">' + esc(x.nama || x.email) + '</h3>' +
+      (x.nama ? '<p class="teks-kecil" style="margin-top:-10px;overflow-wrap:anywhere">' + esc(x.email) + '</p>' : '') + '<div class="menu-aksi">' +
+      '<button type="button" data-m="ubah">' + ikon('pencil') + 'Ubah email atau nama</button>' +
+      '<button type="button" data-m="status">' + ikon(aktif ? 'eye-off' : 'eye') + (aktif ? 'Nonaktifkan sementara' : 'Aktifkan lagi') + '</button>' +
+      '<button type="button" class="merah" data-m="hapus">' + ikon('trash-2') + 'Hapus dan cabut akses</button></div>');
+    lb.el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-m]'); if (!b) return;
+      var m = b.dataset.m;
+      lb.tutup();
+      if (m === 'ubah') formPembaca(x);
+      if (m === 'status') {
+        L.api('pembacaSimpan', { pembaca: { emailLama: x.email, email: x.email, nama: x.nama, status: aktif ? 'Nonaktif' : 'Aktif' } }).then(function () {
+          x.status = aktif ? 'Nonaktif' : 'Aktif';
+          L.tampilkan({ diam: true });
+          L.toast(aktif ? 'Akses ' + x.email + ' dinonaktifkan' : 'Akses ' + x.email + ' aktif lagi', 'sukses');
+          segarkanPembaca();
+        }).catch(galatAdmin);
+      }
+      if (m === 'hapus') {
+        L.konfirmasi({ judul: 'Hapus ' + x.email + '?', teks: 'Pembaca ini tidak bisa masuk lagi. Buku yang tersimpan di HP-nya ikut dihapus saat HP itu online.', tombol: 'Hapus', bahaya: true }).then(function (ya) {
+          if (!ya) return;
+          L.api('pembacaHapus', { email: x.email }).then(function () {
+            A.dataPembaca.pembaca = A.dataPembaca.pembaca.filter(function (y) { return y.email !== x.email; });
+            L.tampilkan({ diam: true }); L.toast('Pembaca dihapus', 'sukses'); segarkanPembaca();
+          }).catch(galatAdmin);
+        });
+      }
+    });
+  }
+
+  function formPembaca(x) {
+    var ubah = !!x;
+    var lb = L.bukaLembar('<h3>' + (ubah ? 'Ubah Pembaca' : 'Tambah Pembaca') + '</h3>' +
+      (ubah ? '' : '<div class="segmen" role="radiogroup" id="modePembaca"><button type="button" role="radio" aria-checked="true" class="aktif" data-mode="satu">Satu email</button><button type="button" role="radio" aria-checked="false" data-mode="banyak">Banyak sekaligus</button></div>') +
+      '<div class="tumpuk" data-isi="satu" style="gap:14px">' +
+      '<div class="bidang"><label for="pEmail">Email Google</label><input id="pEmail" class="masukan" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="254" placeholder="nama@gmail.com" value="' + esc(ubah ? x.email : '') + '"></div>' +
+      '<div class="bidang"><label for="pNama">Nama <span class="teks-redup" style="font-weight:600">(opsional)</span></label><input id="pNama" class="masukan" maxlength="80" autocomplete="off" placeholder="Terisi otomatis dari Google" value="' + esc(ubah ? x.nama : '') + '"></div>' +
+      (ubah ? '<div class="baris antara"><span class="label">Boleh masuk & membaca</span><label class="saklar"><input type="checkbox" id="pAktif"' + (x.status === 'Aktif' ? ' checked' : '') + ' aria-label="Boleh masuk dan membaca"><span></span></label></div>' : '') +
+      '</div>' +
+      (ubah ? '' : '<div class="bidang" data-isi="banyak" hidden><label for="pBanyak">Daftar email</label><textarea id="pBanyak" class="masukan" rows="6" spellcheck="false" autocapitalize="none" placeholder="siti@gmail.com&#10;budi@gmail.com, rina@gmail.com"></textarea>' +
+        '<span class="petunjuk">Pisahkan dengan baris baru, koma, atau spasi. Bisa juga tempel dari daftar kontak. Maksimal 500 email; yang sudah terdaftar dilewati.</span></div>') +
+      '<div class="pesan-salah" id="salahPembaca" hidden></div>' +
+      '<button type="button" class="tombol penuh" id="simpanPembaca">' + (ubah ? 'Simpan Perubahan' : 'Tambah Pembaca') + '</button>');
+    var el = lb.el, mode = 'satu', tombol = $('#simpanPembaca', el);
+    var label = function () { return ubah ? 'Simpan Perubahan' : mode === 'banyak' ? 'Tambah Semua' : 'Tambah Pembaca'; };
+    function salah(t) { var e = $('#salahPembaca', el); e.textContent = t || ''; e.hidden = !t; }
+    var seg = $('#modePembaca', el);
+    if (seg) seg.addEventListener('click', function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      mode = b.dataset.mode;
+      $$('button', seg).forEach(function (y) { var a = y === b; y.classList.toggle('aktif', a); y.setAttribute('aria-checked', a); });
+      $$('[data-isi]', el).forEach(function (w) { w.hidden = w.dataset.isi !== mode; });
+      tombol.textContent = label(); salah('');
+      var f = mode === 'banyak' ? $('#pBanyak', el) : $('#pEmail', el); if (f) f.focus();
+    });
+    $('#pEmail', el).addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); tombol.click(); } });
+    tombol.onclick = function () {
+      salah('');
+      if (mode === 'banyak') {
+        var teks = $('#pBanyak', el).value;
+        if (!teks.trim()) { salah('Tempelkan minimal satu email.'); return; }
+        tombol.disabled = true; tombol.textContent = 'Menambahkan…';
+        L.api('pembacaImpor', { teks: teks }).then(function (r) {
+          lb.tutup();
+          var bagian = [r.ditambah + ' email ditambahkan'];
+          if (r.sudahAda) bagian.push(r.sudahAda + ' sudah terdaftar');
+          if (r.jumlahTidakValid) bagian.push(r.jumlahTidakValid + ' tidak valid');
+          L.toast(bagian.join(' · '), r.ditambah ? 'sukses' : 'info', { durasi: 4500 });
+          segarkanPembaca();
+        }).catch(function (e) {
+          tombol.disabled = false; tombol.textContent = label();
+          salah((e.pesan || 'Gagal menambahkan.') + (e.data && e.data.tidakValid && e.data.tidakValid.length ? ' Contoh: ' + e.data.tidakValid.slice(0, 3).join(', ') : ''));
+        });
+        return;
+      }
+      var email = $('#pEmail', el).value.trim().toLowerCase(), nama = $('#pNama', el).value.replace(/\s+/g, ' ').trim();
+      if (!RE_EMAIL.test(email)) { salah('Masukkan alamat email yang benar, misalnya nama@gmail.com.'); $('#pEmail', el).classList.add('salah'); return; }
+      var dobel = ((A.dataPembaca && A.dataPembaca.pembaca) || []).some(function (y) { return y.email === email && (!ubah || y.email !== x.email); });
+      if (dobel) { salah('Email ini sudah terdaftar.'); return; }
+      var status = ubah ? ($('#pAktif', el).checked ? 'Aktif' : 'Nonaktif') : 'Aktif';
+      tombol.disabled = true; tombol.textContent = 'Menyimpan…';
+      L.api('pembacaSimpan', { pembaca: { email: email, nama: nama, status: status, emailLama: ubah ? x.email : undefined } }).then(function () {
+        lb.tutup();
+        L.toast(ubah ? 'Pembaca diperbarui' : email + ' bisa masuk sekarang', 'sukses');
+        segarkanPembaca();
+      }).catch(function (e) { tombol.disabled = false; tombol.textContent = label(); salah(e.pesan || 'Gagal menyimpan.'); });
+    };
+  }
+
   /* ================= Pengaturan Admin ================= */
   A.pengaturan = A.jaga(function (p, q, o) {
     var s = A.data.pengaturan || {}, rh = (A.data.rahasia || {}).DRIVE_API_KEY || {};
@@ -617,6 +785,11 @@
       '<div class="baris antara"><span class="label">Status</span>' + (rh.ada ? '<span class="lencana hijau"><span>Terpasang · ' + esc(rh.samaran) + '</span></span>' : '<span class="lencana abu"><span>Belum dipasang</span></span>') + '</div>' +
       '<div class="bidang"><label for="sKunci">' + (rh.ada ? 'Ganti API key' : 'API key') + '</label><input id="sKunci" class="masukan" type="password" autocomplete="off" spellcheck="false" placeholder="AIza…"><span class="petunjuk">Batasi di Google Cloud: perujuk https://USERNAME.github.io/* dan hanya Google Drive API.</span></div>' +
       '<div class="pesan-salah" id="salahKunci" hidden></div><div class="aksi-baris"><button type="button" class="tombol garis sedang" id="ujiKunci">Uji kunci</button><button type="button" class="tombol sedang" id="simpanKunci">Simpan kunci</button></div></div></section>' +
+      '<section class="seksi"><h2 class="judul-seksi" data-judul>Login Pembaca</h2><div class="kartu pad tumpuk" style="gap:14px" data-muncul>' +
+      '<div class="baris antara"><span class="label">Masuk dengan Google</span>' + (s.GOOGLE_CLIENT_ID ? '<span class="lencana hijau"><span>Aktif</span></span>' : '<span class="lencana abu"><span>Belum dipasang</span></span>') + '</div>' +
+      '<div class="bidang"><label for="sClient">Google Client ID</label><input id="sClient" class="masukan" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="1234567890-abc….apps.googleusercontent.com" value="' + esc(s.GOOGLE_CLIENT_ID || '') + '">' +
+      '<span class="petunjuk">Google Cloud Console → Credentials → OAuth client ID (jenis Web application). Isi Authorized JavaScript origins dengan https://USERNAME.github.io.</span></div>' +
+      '<div class="pesan-salah" id="salahClient" hidden></div><div class="aksi-baris"><a class="tombol garis sedang" href="#/admin/pembaca">' + ikon('users', 'kecil') + 'Kelola Pembaca</a><button type="button" class="tombol sedang" id="simpanClient">Simpan</button></div></div></section>' +
       '</div><div class="tumpuk" style="gap:24px">' +
       '<section class="seksi"><h2 class="judul-seksi" data-judul>Keamanan</h2><form class="kartu pad tumpuk" id="formPin" style="gap:14px" data-muncul novalidate>' +
       '<div class="bidang"><label for="pLama">PIN lama</label><input id="pLama" class="masukan" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>' +
@@ -649,6 +822,14 @@
       L.api('pengaturanSimpan', { rahasia: { DRIVE_API_KEY: v } }).then(function () {
         L.toast('Kunci Drive disimpan', 'sukses'); return segarkan();
       }).catch(function (er) { pesan('salahKunci', er.pesan); }).finally(function () { if (btn.isConnected) sibuk(btn, false, 'Simpan kunci'); });
+    };
+    $('#simpanClient').onclick = function () {
+      var v = $('#sClient').value.trim(), btn = this;
+      if (v && !/^[0-9]{6,30}-[a-z0-9]{8,64}\.apps\.googleusercontent\.com$/.test(v)) { pesan('salahClient', 'Client ID Google berakhiran ".apps.googleusercontent.com", misalnya 1234567890-abc123def456.apps.googleusercontent.com.'); return; }
+      pesan('salahClient', ''); sibuk(btn, true, 'Menyimpan…');
+      L.api('pengaturanSimpan', { pengaturan: { GOOGLE_CLIENT_ID: v } }).then(function () {
+        L.toast(v ? 'Login Google aktif' : 'Client ID dihapus', 'sukses'); return segarkan();
+      }).catch(function (er) { pesan('salahClient', er.pesan); }).finally(function () { if (btn.isConnected) sibuk(btn, false, 'Simpan'); });
     };
     $('#ujiKunci').onclick = function () {
       var btn = this;
@@ -707,14 +888,14 @@
 
   A.keluar = function (semua) {
     L.aturAdmin(null);
-    A.data = null;
-    try { sessionStorage.removeItem('lipa:adminData'); } catch (e) { }
+    A.data = null; A.dataPembaca = null;
+    try { sessionStorage.removeItem('lipa:adminData'); sessionStorage.removeItem('lipa:adminPembaca'); } catch (e) { }
     L.toast(semua ? 'Semua sesi admin diakhiri' : 'Keluar dari mode admin', 'info');
     L.ke('/', { ganti: true });
   };
 
   L.dengar('sesi-habis', function () {
-    A.data = null;
-    try { sessionStorage.removeItem('lipa:adminData'); } catch (e) { }
+    A.data = null; A.dataPembaca = null;
+    try { sessionStorage.removeItem('lipa:adminData'); sessionStorage.removeItem('lipa:adminPembaca'); } catch (e) { }
   });
 })();
