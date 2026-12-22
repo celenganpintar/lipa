@@ -43,10 +43,9 @@
     o = o || {};
     var info = L.simpan.get('lipa:infoMasuk', null) || {};
     var h = '<div class="halaman tanpa-nav layar-masuk">' +
-      '<div class="masuk-merek" data-muncul><button type="button" class="logo-masuk" data-logo aria-label="Logo Lipa">LIPA</button>' +
+      '<div class="masuk-merek" data-muncul><button type="button" class="logo-masuk" data-logo aria-label="Logo Afilio"><img src="img/afilio-logo.webp" alt="" width="190" height="171"></button>' +
       '<div class="pita">Rak Buku Digital</div></div>' +
       '<div class="kartu masuk-kartu" data-kartu>' +
-      '<img class="lilo" src="img/lilo-baca.webp" alt="" width="132" height="132">' +
       '<h1 class="judul-layar">Masuk untuk Membaca</h1>' +
       '<p class="teks-redup">Gunakan akun Google yang sudah didaftarkan Admin.</p>' +
       '<div id="statusMasuk" class="tumpuk"></div>' +

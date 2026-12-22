@@ -50,7 +50,7 @@
       '<button type="button" class="ikon-btn" data-layar aria-label="Layar penuh"' + (document.fullscreenEnabled ? '' : ' hidden') + '>' + ikon('maximize-2') + '</button></div>' +
       '<div class="bilah-bawah"><label class="sr" for="geserHal">Lompat ke halaman</label><input id="geserHal" class="geser-hal" type="range" min="1" max="1" value="1" disabled>' +
       '<span class="label-hal" id="labelHal">– / –</span><button type="button" class="ikon-btn" data-zoom aria-label="Perbesar halaman" disabled>' + ikon('zoom-in') + '</button></div>' +
-      '<div class="muat-pdf" id="muatPdf"><img src="img/lilo-baca.webp" alt="" width="150" height="150"><h3>Menyiapkan buku…</h3>' +
+      '<div class="muat-pdf" id="muatPdf"><img src="img/afilio-simbol.webp" alt="" width="150" height="150"><h3>Menyiapkan buku…</h3>' +
       '<div class="progres"><i style="width:0"></i></div><div class="teks-kecil" id="teksMuat">Membuka</div>' +
       '<button type="button" class="tombol garis sedang" data-batal>Batal</button></div></section>');
     document.body.appendChild(akar);
@@ -101,7 +101,7 @@
       if (e && e.name === 'AbortError') return;
       var pesan = (e && e.pesan) || (e && e.name === 'PasswordException' ? 'PDF ini terkunci kata sandi.' : 'Buku tidak bisa dibuka. Coba lagi.');
       var box = $('#muatPdf', s.akar);
-      box.innerHTML = '<img src="img/' + (e && e.kode === 'OFFLINE' ? 'lilo-offline' : 'lilo-tidak-ditemukan') + '.webp" alt="" width="150" height="150"><h3>Buku belum bisa dibuka</h3>' +
+      box.innerHTML = '<img src="img/afilio-simbol.webp" alt="" width="150" height="150"><h3>Buku belum bisa dibuka</h3>' +
         '<p class="teks-redup" style="max-width:34ch;font-weight:600">' + esc(pesan) + '</p><div class="aksi-baris" style="width:min(320px,100%)">' +
         '<button type="button" class="tombol garis sedang" data-tutup2>Kembali</button><button type="button" class="tombol sedang" data-ulang>Coba lagi</button></div>';
       $('[data-tutup2]', box).onclick = keluar;
@@ -452,7 +452,7 @@
         '<span class="contoh" style="background:' + m[2] + ';color:' + m[3] + '"><i></i><i style="width:80%"></i><i></i><i style="width:60%"></i></span>' + m[1] +
         (s.mode === m[0] ? '<span class="cek">' + ikon('check') + '</span>' : '') + '</button>';
     }).join('');
-    var lb = L.bukaLembar('<div class="baris"><img src="img/lilo-malam.webp" alt="" width="56" height="56" style="width:56px"><h3 class="isi">Mode Baca</h3></div>' +
+    var lb = L.bukaLembar('<div class="baris"><img src="img/afilio-simbol.webp" alt="" width="56" height="56" style="width:56px"><h3 class="isi">Mode Baca</h3></div>' +
       '<div class="baris" style="gap:10px;align-items:stretch">' + kartu + '</div>' +
       '<div class="baris antara"><span class="label">Efek balik</span><div class="segmen" style="width:180px" data-efek>' +
       '<button type="button" class="' + (s.efek === 'kertas' ? 'aktif' : '') + '" data-nilai="kertas">Kertas</button><button type="button" class="' + (s.efek === 'geser' ? 'aktif' : '') + '" data-nilai="geser">Geser</button></div></div>', { fokus: false });
@@ -481,7 +481,7 @@
     if (!s || s.selesaiDitampilkan) return;
     s.selesaiDitampilkan = true;
     var kartu = L.el('<div class="banner kuning" style="position:absolute;z-index:9;left:50%;top:38%;transform:translateX(-50%);flex-direction:column;gap:6px;padding:16px 22px;pointer-events:none;text-align:center">' +
-      '<img src="img/lilo-selesai.webp" alt="" width="96" height="96" style="width:96px"><b style="font:700 20px var(--f-display)">Selesai dibaca!</b><span>Kamu sudah sampai halaman terakhir.</span></div>');
+      '<img src="img/afilio-simbol.webp" alt="" width="96" height="96" style="width:96px"><b style="font:700 20px var(--f-display)">Selesai dibaca!</b><span>Kamu sudah sampai halaman terakhir.</span></div>');
     s.akar.appendChild(kartu);
     if (window.gsap && !L.anim.kurangGerak) {
       gsap.fromTo(kartu, { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: 'back.out(1.8)' });

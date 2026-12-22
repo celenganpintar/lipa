@@ -30,10 +30,10 @@
   /** Penjaga rute admin. */
   A.jaga = function (fn) {
     return function (p, q, o) {
-      if (!L.konfigSiap()) { T.render('<div class="halaman tanpa-nav">' + T.kosong('lilo-admin', 'Konfigurasi belum lengkap', 'Isi alamat server di js/config.js lalu terbitkan ulang.') + '</div>', { judul: 'Admin' }); return; }
+      if (!L.konfigSiap()) { T.render('<div class="halaman tanpa-nav">' + T.kosong('afilio-simbol', 'Konfigurasi belum lengkap', 'Isi alamat server di js/config.js lalu terbitkan ulang.') + '</div>', { judul: 'Admin' }); return; }
       if (!L.adminAktif()) { L.aturAdmin(null); A.layarPin(); return; }
       if (!A.data) {
-        T.render('<div class="halaman tanpa-nav"><div class="kosong"><img src="img/lilo-admin.webp" alt="" width="168" height="168"><h3>Memuat panel admin…</h3></div></div>', { judul: 'Admin' });
+        T.render('<div class="halaman tanpa-nav"><div class="kosong"><img src="img/afilio-simbol.webp" alt="" width="168" height="168"><h3>Memuat panel admin…</h3></div></div>', { judul: 'Admin' });
         A.muat().then(function () { L.tampilkan({ diam: true }); }).catch(galatAdmin);
         return;
       }
@@ -58,7 +58,7 @@
       ulang: 'Ketik ulang PIN baru untuk memastikan.'
     };
     var h = '<div class="halaman tanpa-nav" style="align-items:center;gap:18px"><div class="baris" style="align-self:stretch">' + T.tombolKembali('Kembali ke beranda') + '</div>' +
-      '<img src="img/lilo-admin.webp" alt="" width="140" height="140" style="width:140px" data-muncul>' +
+      '<img src="img/afilio-simbol.webp" alt="" width="140" height="140" style="width:140px" data-muncul>' +
       '<h1 class="judul-layar" id="judulPin" style="text-align:center">' + judul.masuk + '</h1>' +
       '<p class="teks-redup" id="bantuPin" style="text-align:center;font-weight:600;min-height:44px;max-width:32ch">' + bantu.masuk + '</p>' +
       '<div class="pin-titik" id="titikPin" aria-live="polite" aria-label="0 dari 6 angka">' + '<i></i>'.repeat(6) + '</div>' +
@@ -162,7 +162,7 @@
     var d = A.data.dashboard || {}, dr = d.drive || {};
     var maks = (d.terpopuler || []).reduce(function (m, x) { return Math.max(m, x.jumlah); }, 1);
     var pakai = dr.batas ? Math.min(100, dr.terpakai / dr.batas * 100) : 0;
-    var h = '<div class="halaman"><header class="kepala-admin"><div class="avatar"><img src="img/lilo-admin.webp" alt="" width="46" height="46"></div>' +
+    var h = '<div class="halaman"><header class="kepala-admin"><div class="avatar"><img src="img/afilio-simbol.webp" alt="" width="46" height="46"></div>' +
       '<div class="isi"><div class="judul-kartu" style="font:700 22px/1.1 var(--f-display)">Halo, Admin</div><span class="pil-admin">MODE ADMIN</span></div>' +
       '<a class="ikon-btn" href="#/admin/pembaca" aria-label="Kelola pembaca">' + ikon('users') + '</a>' +
       '<a class="ikon-btn" href="#/admin/pengaturan" aria-label="Pengaturan admin">' + ikon('settings') + '</a></header>';
@@ -216,8 +216,8 @@
       '<div class="baris" style="gap:8px" data-muncul><a class="lencana hijau" style="height:30px;padding:0 12px;text-decoration:none' + (fStatus === 'Tampil' ? ';outline:2px solid var(--ink)' : '') + '" href="' + tautan({ status: fStatus === 'Tampil' ? '' : 'Tampil' }) + '">Tampil</a>' +
       '<a class="lencana abu" style="height:30px;padding:0 12px;text-decoration:none' + (fStatus === 'Sembunyi' ? ';outline:2px solid var(--ink)' : '') + '" href="' + tautan({ status: fStatus === 'Sembunyi' ? '' : 'Sembunyi' }) + '">Sembunyi</a>' +
       '<span class="teks-kecil" style="margin-left:auto">' + daftar.length + ' buku</span></div>';
-    if (!A.data.buku.length) h += T.kosong('lilo-unduh', 'Belum ada buku', 'Unggah PDF pertamamu.', '<a class="tombol kuning sedang" href="#/admin/upload">' + ikon('plus', 'kecil') + 'Upload PDF</a>');
-    else if (!daftar.length) h += T.kosong('lilo-tidak-ditemukan', 'Tidak ada yang cocok', 'Ubah filter atau kata pencarian.');
+    if (!A.data.buku.length) h += T.kosong('afilio-simbol', 'Belum ada buku', 'Unggah PDF pertamamu.', '<a class="tombol kuning sedang" href="#/admin/upload">' + ikon('plus', 'kecil') + 'Upload PDF</a>');
+    else if (!daftar.length) h += T.kosong('afilio-simbol', 'Tidak ada yang cocok', 'Ubah filter atau kata pencarian.');
     else h += '<div class="daftar">' + daftar.map(function (b) {
       var r = rakAdmin(b.rak);
       return '<div class="baris-item" data-kartu>' + sampulAdmin(b, 'mini') +
@@ -278,7 +278,7 @@
     var edit = q.id ? bukuAdmin(q.id) : null;
     if (q.id && !edit) { L.toast('Buku tidak ditemukan.', 'peringatan'); return L.ke('/admin/buku', { ganti: true }); }
     if (!A.data.rak.length) {
-      T.render('<div class="halaman">' + T.kosong('lilo-rak-buku', 'Buat rak dulu', 'Buku harus ditaruh di rak. Buat minimal satu rak.', '<a class="tombol kuning sedang" href="#/admin/rak">Kelola Rak</a>') + '</div>', { nav: 'admin', navAktif: 'admin-upload' });
+      T.render('<div class="halaman">' + T.kosong('afilio-simbol', 'Buat rak dulu', 'Buku harus ditaruh di rak. Buat minimal satu rak.', '<a class="tombol kuning sedang" href="#/admin/rak">Kelola Rak</a>') + '</div>', { nav: 'admin', navAktif: 'admin-upload' });
       return;
     }
     var st = { file: null, hal: 0, sampul: null, sibuk: false, batal: false, idUpload: null };
@@ -490,7 +490,7 @@
       '<button type="button" class="tombol kuning kecil" data-tambah>' + ikon('plus', 'kecil') + 'Tambah Rak</button></header>' +
       '<p class="teks-kecil" data-muncul>Seret ' + ikon('grip-vertical', 'kecil') + ' untuk mengubah urutan rak di Beranda.</p>';
     h += A.data.rak.length ? '<div class="daftar" id="daftarRak">' + A.data.rak.map(barisRak).join('') + '</div>'
-      : T.kosong('lilo-rak-buku', 'Belum ada rak', 'Buat rak pertama, misalnya TWK atau Umum.');
+      : T.kosong('afilio-simbol', 'Belum ada rak', 'Buat rak pertama, misalnya TWK atau Umum.');
     T.render(h + '</div>', { nav: 'admin', navAktif: 'admin-rak', gulir: o.gulir, diam: o.diam, judul: 'Kelola Rak' });
     $('[data-tambah]').onclick = function () { formRak(null); };
     var daftar = $('#daftarRak');
@@ -650,8 +650,8 @@
         '<a class="lencana abu" style="height:30px;padding:0 12px;text-decoration:none' + (fStatus === 'Nonaktif' ? ';outline:2px solid var(--ink)' : '') + '" href="' + tautan({ status: fStatus === 'Nonaktif' ? '' : 'Nonaktif' }) + '">Nonaktif · ' + (semua.length - aktif) + '</a>' +
         '<span class="teks-kecil" style="margin-left:auto">' + semua.length + ' terdaftar</span></div>';
     }
-    if (!semua.length) h += T.kosong('lilo-sambutan', 'Belum ada pembaca', 'Tambahkan email Google pembaca. Mereka bisa langsung masuk setelah ditambahkan.', '<button type="button" class="tombol kuning sedang" data-tambah>' + ikon('plus', 'kecil') + 'Tambah Pembaca</button>');
-    else if (!daftar.length) h += T.kosong('lilo-tidak-ditemukan', 'Tidak ada yang cocok', 'Ubah kata pencarian atau filter.');
+    if (!semua.length) h += T.kosong('afilio-simbol', 'Belum ada pembaca', 'Tambahkan email Google pembaca. Mereka bisa langsung masuk setelah ditambahkan.', '<button type="button" class="tombol kuning sedang" data-tambah>' + ikon('plus', 'kecil') + 'Tambah Pembaca</button>');
+    else if (!daftar.length) h += T.kosong('afilio-simbol', 'Tidak ada yang cocok', 'Ubah kata pencarian atau filter.');
     else h += '<div class="daftar">' + daftar.map(barisPembaca).join('') + '</div>';
     T.render(h + '</div>', { nav: 'admin', navAktif: '', gulir: o.gulir, diam: o.diam, judul: 'Kelola Pembaca' });
 
@@ -798,11 +798,11 @@
       '<div class="pesan-salah" id="salahPin" hidden></div><button type="submit" class="tombol sedang">Ganti PIN</button>' +
       '<button type="button" class="tombol garis sedang" id="keluarSemua">' + ikon('log-out', 'kecil') + 'Keluar dari semua perangkat</button></form></section>' +
       '<section class="seksi"><h2 class="judul-seksi" data-judul>Migrasi Data</h2><div class="kartu pad tumpuk" style="gap:14px" data-muncul>' +
-      '<p class="teks-redup" style="font-weight:600">Salin rak, buku, dan catatan baca dari spreadsheet Lipa lama (akun Google yang sama). Spreadsheet lama hanya dibaca.</p>' +
+      '<p class="teks-redup" style="font-weight:600">Salin rak, buku, dan catatan baca dari spreadsheet Afilio lama (akun Google yang sama). Spreadsheet lama hanya dibaca.</p>' +
       '<div class="bidang"><label for="mSumber">ID atau tautan spreadsheet lama</label><input id="mSumber" class="masukan" autocomplete="off" spellcheck="false" placeholder="https://docs.google.com/spreadsheets/d/…"></div>' +
       '<div class="aksi-baris"><button type="button" class="tombol garis sedang" id="mPindai">Pindai</button><button type="button" class="tombol sedang" id="mImpor">Impor</button></div>' +
       '<div id="mLaporan"></div></div></section></div></div>' +
-      '<p class="teks-kecil" style="text-align:center">Lipa ' + L.VERSI + ' · versi server ' + esc(A.data.versiServer || '') + '</p></div>';
+      '<p class="teks-kecil" style="text-align:center">Afilio ' + L.VERSI + ' · versi server ' + esc(A.data.versiServer || '') + '</p></div>';
     T.render(h, { nav: 'admin', navAktif: 'admin', gulir: o.gulir, diam: o.diam, judul: 'Pengaturan Admin' });
 
     function pesan(id, t) { var e = $('#' + id); e.textContent = t || ''; e.hidden = !t; }

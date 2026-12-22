@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var L = window.Lipa = window.Lipa || {};
-  L.VERSI = '1.1.0';
+  L.VERSI = '1.2.1';
 
   /* ================= DOM & format ================= */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -182,7 +182,7 @@
     bukuId: function (id) { return _peta.buku[id] || null; },
     rakId: function (id) { return _peta.rak[id] || null; },
     diRak: function (id) { return katalog.buku().filter(function (b) { return b.rak === id; }); },
-    setelan: function () { return (S.katalog && S.katalog.setelan) || { namaApp: 'Lipa', sambutan: 'Baca buku seperti buku sungguhan.', logBaca: true }; },
+    setelan: function () { return (S.katalog && S.katalog.setelan) || { namaApp: 'Afilio', sambutan: 'Baca buku seperti buku sungguhan.', logBaca: true }; },
     terbaru: function () { return katalog.buku().slice().sort(function (a, b) { return String(b.dibuat).localeCompare(String(a.dibuat)); })[0] || null; },
     /** Ambil katalog dari server. Kembali true bila ada perubahan. */
     muat: function (paksa) {

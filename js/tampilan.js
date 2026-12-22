@@ -12,7 +12,7 @@
     var v = $('#tampilan');
     v.innerHTML = html;
     T.nav(opsi.nav || null, opsi.navAktif);
-    document.title = (opsi.judul ? opsi.judul + ' · ' : '') + (K.setelan().namaApp || 'Lipa');
+    document.title = (opsi.judul ? opsi.judul + ' · ' : '') + (K.setelan().namaApp || 'Afilio');
     L.anim.keAtas(opsi.gulir || 0);
     L.anim.pasang(v, { diam: opsi.diam });
     if (opsi.fokus) { var f = $(opsi.fokus, v); if (f) try { f.focus({ preventScroll: true }); } catch (e) { } }
@@ -92,15 +92,15 @@
   T.beranda = function (p, q, o) {
     var set = K.setelan(), rakAktif = q.rak && K.rakId(q.rak) ? q.rak : '';
     var h = '<div class="halaman">';
-    h += '<header class="kepala" data-muncul><div class="avatar"><img src="img/lilo-avatar-128.webp" alt="" width="46" height="46"></div>' +
-      '<div class="isi"><div class="salam">' + L.salam() + '</div><div class="nama-app">Pembaca ' + esc(set.namaApp || 'Lipa') + '</div></div>' +
+    h += '<header class="kepala" data-muncul><div class="avatar"><img src="img/afilio-simbol.webp" alt="" width="46" height="46"></div>' +
+      '<div class="isi"><div class="salam">' + L.salam() + '</div><div class="nama-app">Pembaca ' + esc(set.namaApp || 'Afilio') + '</div></div>' +
       (!S.online ? '<span class="pil-offline">' + ikon('wifi-off', 'kecil') + 'Offline</span>' : '') +
-      (L.pasang && L.pasang.tampil() ? '<button type="button" class="ikon-btn" data-pasang aria-label="Pasang Lipa di HP">' + ikon('download') + '</button>' : '') +
+      (L.pasang && L.pasang.tampil() ? '<button type="button" class="ikon-btn" data-pasang aria-label="Pasang Afilio di HP">' + ikon('download') + '</button>' : '') +
       '</header>';
     h += '<a class="cari" href="#/cari" data-muncul aria-label="Cari judul buku">' + ikon('search') + '<span class="teks-redup" style="font-weight:600">Cari judul buku</span></a>';
     h += bannerStatus();
     if (!K.ada()) {
-      h += L.konfigSiap() ? kerangkaMuat() : T.kosong('lilo-offline', 'Belum terhubung', 'Aplikasi belum dihubungkan ke server.');
+      h += L.konfigSiap() ? kerangkaMuat() : T.kosong('afilio-simbol', 'Belum terhubung', 'Aplikasi belum dihubungkan ke server.');
       return T.render(h + '</div>', { nav: 'pembaca', navAktif: 'beranda', gulir: o.gulir, diam: o.diam, judul: 'Beranda' });
     }
     var buku = K.buku();
@@ -113,14 +113,14 @@
         '<div class="hal">' + (akhir ? 'Hal. ' + pr.hal + ' dari ' + pr.total : bk.hal + ' halaman') + '</div>' +
         (akhir ? '<div class="progres"><i style="width:' + L.persen(bk.id) + '%"></i></div>' : '') +
         '<a class="tombol" href="#/baca/' + encodeURIComponent(bk.id) + '">' + (akhir ? 'Lanjut Baca' : 'Mulai Baca') + '</a></div>' +
-        '<img class="lilo" src="img/lilo-lanjutkan-membaca.webp" alt="" width="140" height="140"></section>';
+        '<img class="lilo" src="img/afilio-simbol.webp" alt="" width="140" height="140"></section>';
     } else {
       h += '<section class="hero" data-kartu><div class="isi"><h2>Selamat Datang</h2><div class="judul-hero">' + esc(set.sambutan || '') + '</div></div>' +
-        '<img class="lilo" src="img/lilo-sambutan.webp" alt="" width="140" height="140"></section>';
+        '<img class="lilo" src="img/afilio-simbol.webp" alt="" width="140" height="140"></section>';
     }
     var rak = K.rak().filter(function (r) { return buku.some(function (b) { return b.rak === r.id; }); });
     if (!buku.length) {
-      h += T.kosong('lilo-rak-buku', 'Rak masih kosong', 'Admin belum menambahkan buku. Coba lagi nanti.');
+      h += T.kosong('afilio-simbol', 'Rak masih kosong', 'Admin belum menambahkan buku. Coba lagi nanti.');
       return T.render(h + '</div>', { nav: 'pembaca', navAktif: 'beranda', gulir: o.gulir, diam: o.diam, judul: 'Beranda' });
     }
     h += '<nav class="chips" aria-label="Filter rak" data-muncul><a class="chip' + (!rakAktif ? ' aktif' : '') + '" href="#/">Semua</a>' +
@@ -146,7 +146,7 @@
     var h = '<div class="halaman"><header class="tumpuk" style="gap:4px"><h1 class="judul-layar" data-judul>Rak Buku</h1>' +
       '<div class="teks-kecil" data-muncul>' + rak.length + ' rak · ' + buku.length + ' buku</div></header>' + bannerStatus();
     if (!K.ada()) h += kerangkaMuat();
-    else if (!rak.length) h += T.kosong('lilo-rak-buku', 'Belum ada rak', 'Admin belum membuat rak buku.');
+    else if (!rak.length) h += T.kosong('afilio-simbol', 'Belum ada rak', 'Admin belum membuat rak buku.');
     else {
       h += '<div class="tumpuk daftar-rak" style="gap:14px">' + rak.map(function (r) {
         var isi = K.diRak(r.id);
@@ -173,7 +173,7 @@
         return '<a class="chip kecil' + (urut === x[0] ? ' aktif' : '') + '" href="#/rak/' + encodeURIComponent(r.id) + (x[0] === 'urutan' ? '' : '?urut=' + x[0]) + '">' + x[1] + '</a>';
       }).join('') + '</div>';
     h += isi.length ? '<div class="grid-buku">' + isi.map(function (b) { return T.kartuBuku(b); }).join('') + '</div>'
-      : T.kosong('lilo-rak-buku', 'Rak ini belum berisi buku', 'Buku baru akan muncul di sini setelah Admin mengunggahnya.');
+      : T.kosong('afilio-simbol', 'Rak ini belum berisi buku', 'Buku baru akan muncul di sini setelah Admin mengunggahnya.');
     T.render(h + '</div>', { nav: 'pembaca', navAktif: 'rak', gulir: o.gulir, diam: o.diam, judul: 'Rak ' + r.nama });
   };
 
@@ -202,9 +202,9 @@
   };
   function hasilCari(q) {
     var kata = L.normal(q).split(/\s+/).filter(Boolean);
-    if (!kata.length) return T.kosong('lilo-pencarian', 'Cari bukumu', 'Ketik judul, nama penulis, atau nama rak.');
+    if (!kata.length) return T.kosong('afilio-simbol', 'Cari bukumu', 'Ketik judul, nama penulis, atau nama rak.');
     var hasil = T.cariBuku(q);
-    if (!hasil.length) return T.kosong('lilo-tidak-ditemukan', 'Buku tidak ditemukan', 'Coba kata kunci lain.', '<a class="tombol garis sedang" href="#/rak">Lihat Semua Rak</a>');
+    if (!hasil.length) return T.kosong('afilio-simbol', 'Buku tidak ditemukan', 'Coba kata kunci lain.', '<a class="tombol garis sedang" href="#/rak">Lihat Semua Rak</a>');
     return '<div class="teks-kecil">' + hasil.length + ' hasil</div><div class="daftar">' + hasil.slice(0, 60).map(function (b) {
       var r = K.rakId(b.rak);
       return '<a class="baris-item" href="#/buku/' + encodeURIComponent(b.id) + '" data-kartu>' + T.sampul(b, 'sedang') +
@@ -241,7 +241,7 @@
     var daftar = S.favorit.map(K.bukuId).filter(Boolean);
     var h = '<div class="halaman"><header><h1 class="judul-layar" data-judul>Favorit</h1></header>' + bannerStatus();
     h += daftar.length ? '<div class="grid-buku">' + daftar.map(function (b) { return T.kartuBuku(b, { hati: true }); }).join('') + '</div>'
-      : T.kosong('lilo-sambutan', 'Belum ada favorit', 'Ketuk ikon hati di halaman buku untuk menyimpannya di sini.', '<a class="tombol sedang" href="#/rak">Jelajahi Rak</a>');
+      : T.kosong('afilio-simbol', 'Belum ada favorit', 'Ketuk ikon hati di halaman buku untuk menyimpannya di sini.', '<a class="tombol sedang" href="#/rak">Jelajahi Rak</a>');
     T.render(h + '</div>', { nav: 'pembaca', navAktif: 'favorit', gulir: o.gulir, diam: o.diam, judul: 'Favorit' });
   };
 
@@ -263,11 +263,11 @@
       '<section class="seksi"><div class="seksi-kepala"><h2 class="judul-seksi" data-judul>Penyimpanan Offline</h2><span class="teks-kecil" id="ringkasOffline"></span></div>' +
       '<div class="kartu grup" id="daftarOffline" data-muncul><div class="baris-set"><span class="teks-redup">Memeriksa…</span></div></div></section>' +
       '<section class="seksi"><h2 class="judul-seksi" data-judul>Aplikasi</h2><div class="kartu grup" data-muncul>' +
-      '<div class="baris-set"><span class="label">Pasang Lipa di HP</span><button type="button" class="tombol kuning kecil" data-pasang>Pasang</button></div>' +
+      '<div class="baris-set"><span class="label">Pasang Afilio di HP</span><button type="button" class="tombol kuning kecil" data-pasang>Pasang</button></div>' +
       '<div class="baris-set"><span class="label">Perbarui daftar buku</span><button type="button" class="tombol garis kecil" data-segarkan>' + ikon('refresh-cw', 'kecil') + 'Perbarui</button></div>' +
-      '<div class="baris-set"><div class="tumpuk" style="gap:2px"><span class="label">Tentang Lipa</span><span class="teks-kecil">Versi ' + L.VERSI + ' · rak buku digital bergaya flipbook</span></div></div>' +
+      '<div class="baris-set"><div class="tumpuk" style="gap:2px"><span class="label">Tentang Afilio</span><span class="teks-kecil">Versi ' + L.VERSI + ' · rak buku digital bergaya flipbook</span></div></div>' +
       '</div></section>' +
-      '<button type="button" class="tautan" data-logo style="align-self:center;font:700 26px var(--f-display);color:var(--muted);letter-spacing:.1em;padding:8px 20px" aria-label="Logo Lipa">LIPA</button>' +
+      '<button type="button" class="tautan" data-logo style="align-self:center;font:700 26px var(--f-display);color:var(--muted);letter-spacing:.1em;padding:8px 20px" aria-label="Logo Afilio"><img src="img/afilio-logo.webp" alt="" width="96" height="86"></button>' +
       '</div>';
     T.render(h, { nav: 'pembaca', navAktif: 'pengaturan', gulir: o.gulir, diam: o.diam, judul: 'Pengaturan' });
     if (L.akun) L.akun.pasangKartu();
@@ -367,11 +367,11 @@
 
   T.bagikan = function (b) {
     var url = location.href.split('#')[0].split('?')[0] + '?buku=' + encodeURIComponent(b.id);
-    var data = { title: b.judul, text: 'Baca "' + b.judul + '" di Lipa', url: url };
+    var data = { title: b.judul, text: 'Baca "' + b.judul + '" di Afilio', url: url };
     if (navigator.share) { navigator.share(data).catch(function () { }); return; }
     var salin = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject();
     salin.then(function () { L.toast('Tautan buku tersalin', 'sukses'); }, function () {
-      L.bukaLembar('<h3>Bagikan buku</h3><img src="img/lilo-bagikan.webp" alt="" style="width:120px;align-self:center"><div class="bidang"><label for="tautanBagi">Salin tautan ini</label><input id="tautanBagi" class="masukan" readonly value="' + esc(url) + '"></div>');
+      L.bukaLembar('<h3>Bagikan buku</h3><img src="img/afilio-simbol.webp" alt="" style="width:120px;align-self:center"><div class="bidang"><label for="tautanBagi">Salin tautan ini</label><input id="tautanBagi" class="masukan" readonly value="' + esc(url) + '"></div>');
       setTimeout(function () { var i = $('#tautanBagi'); if (i) i.select(); }, 100);
     });
   };
@@ -409,9 +409,9 @@
   /* ================= Splash ================= */
   T.splash = function (selesai) {
     var set = K.setelan();
-    var s = L.el('<div id="splash" role="dialog" aria-label="Selamat datang di Lipa"><div class="atas"><div class="logo" data-judul>LIPA</div>' +
+    var s = L.el('<div id="splash" role="dialog" aria-label="Selamat datang di Afilio"><div class="atas"><div class="logo"><img src="img/afilio-logo.webp" alt="Afilio" width="720" height="647"></div>' +
       '<div class="pita">Rak Buku Digital</div><p class="sambutan">' + esc(set.sambutan || 'Baca buku seperti buku sungguhan.') + '</p></div>' +
-      '<div class="tengah"><img src="img/lilo-sambutan.webp" alt="Lilo, kucing maskot Lipa, melambai" width="290" height="261">' +
+      '<div class="tengah">' +
       '<svg class="bintang" style="left:10%;top:16%;color:var(--blue)" viewBox="0 0 24 24"><path fill="currentColor" stroke="#1B1B1B" d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +
       '<svg class="bintang" style="right:12%;top:10%;color:var(--purple)" viewBox="0 0 24 24"><path fill="currentColor" stroke="#1B1B1B" d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +
       '<svg class="bintang" style="right:8%;top:52%;color:var(--red)" viewBox="0 0 24 24"><path fill="currentColor" stroke="#1B1B1B" d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z"/></svg>' +

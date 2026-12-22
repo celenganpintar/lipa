@@ -11,7 +11,7 @@
     var gelap = S.pref.tema === 'gelap' || (S.pref.tema === 'sistem' && mqGelap && mqGelap.matches);
     document.documentElement.dataset.tema = gelap ? 'gelap' : 'terang';
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', gelap ? '#17140F' : '#FBF3E0');
+    if (m) m.setAttribute('content', gelap ? '#0C0D10' : '#F5F6FA');
   };
   L.terapkanTema();
   if (mqGelap && mqGelap.addEventListener) mqGelap.addEventListener('change', L.terapkanTema);
@@ -23,29 +23,29 @@
   L.pasang = {
     tampil: function () { return !mandiri && (!!tundaPasang || iOS); },
     mulai: function () {
-      if (mandiri) { L.toast('Lipa sudah terpasang di perangkat ini.', 'info'); return; }
+      if (mandiri) { L.toast('Afilio sudah terpasang di perangkat ini.', 'info'); return; }
       if (tundaPasang) {
         tundaPasang.prompt();
-        tundaPasang.userChoice.then(function (r) { if (r && r.outcome === 'accepted') L.toast('Lipa sedang dipasang…', 'sukses'); tundaPasang = null; });
+        tundaPasang.userChoice.then(function (r) { if (r && r.outcome === 'accepted') L.toast('Afilio sedang dipasang…', 'sukses'); tundaPasang = null; });
         return;
       }
       var teks = iOS
-        ? '<p>Buka Lipa di <b>Safari</b>, ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>.</p>'
+        ? '<p>Buka Afilio di <b>Safari</b>, ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas), lalu pilih <b>Tambahkan ke Layar Utama</b> → <b>Tambah</b>.</p>'
         : '<p>Di Chrome, ketuk menu <b>⋮</b> di kanan atas, lalu pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</p>';
-      L.bukaLembar('<div class="baris"><img src="img/lilo-unduh.webp" alt="" width="64" height="64" style="width:64px"><h3 class="isi">Pasang Lipa di HP</h3></div>' + teks +
-        '<p class="teks-redup">Setelah terpasang, Lipa terbuka layar penuh seperti aplikasi biasa dan buku yang pernah dibuka bisa dibaca tanpa internet.</p>' +
+      L.bukaLembar('<div class="baris"><img src="img/afilio-simbol.webp" alt="" width="64" height="64" style="width:64px"><h3 class="isi">Pasang Afilio di HP</h3></div>' + teks +
+        '<p class="teks-redup">Setelah terpasang, Afilio terbuka layar penuh seperti aplikasi biasa dan buku yang pernah dibuka bisa dibaca tanpa internet.</p>' +
         '<button type="button" class="tombol penuh" data-tutup-lembar>Mengerti</button>').el.querySelector('[data-tutup-lembar]').onclick = function () { L.tutupSemuaLembar(); };
     }
   };
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); tundaPasang = e; if (L.urai().jalur === '/') L.tampilkan({ diam: true }); });
-  window.addEventListener('appinstalled', function () { tundaPasang = null; mandiri = true; L.toast('Lipa terpasang di layar utama 🎉', 'sukses'); });
+  window.addEventListener('appinstalled', function () { tundaPasang = null; mandiri = true; L.toast('Afilio terpasang di layar utama 🎉', 'sukses'); });
 
   /* ---------- service worker ---------- */
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', function () {
       navigator.serviceWorker.register('./sw.js').then(function (reg) {
         function tawarkan(sw) {
-          L.toast('Versi baru Lipa tersedia', 'info', { durasi: 12000, aksi: { label: 'Muat ulang', fn: function () { sw.postMessage('LEWATI'); } } });
+          L.toast('Versi baru Afilio tersedia', 'info', { durasi: 12000, aksi: { label: 'Muat ulang', fn: function () { sw.postMessage('LEWATI'); } } });
         }
         if (reg.waiting && navigator.serviceWorker.controller) tawarkan(reg.waiting);
         reg.addEventListener('updatefound', function () {
