@@ -258,6 +258,7 @@
       '<section class="seksi"><h2 class="judul-seksi" data-judul>Tampilan</h2><div class="kartu grup" data-muncul>' +
       '<div class="baris-set kolom"><span class="label">Tema aplikasi</span>' + segmen('tema', [['terang', 'Terang'], ['gelap', 'Gelap'], ['sistem', 'Sistem']], pr.tema) + '</div>' +
       '<div class="baris-set kolom"><span class="label">Mode baca bawaan</span>' + segmen('modeBaca', [['terang', 'Terang'], ['sepia', 'Sepia'], ['malam', 'Malam']], pr.modeBaca) + '</div>' +
+      '<div class="baris-set"><span class="label">Cara membaca</span><div style="width:170px">' + segmen('cara', [['buku', 'Buku'], ['gulir', 'Gulir']], pr.cara) + '</div></div>' +
       '<div class="baris-set"><span class="label">Efek balik</span><div style="width:170px">' + segmen('efek', [['kertas', 'Kertas'], ['geser', 'Geser']], pr.efek) + '</div></div>' +
       '</div></section>' +
       '<section class="seksi"><div class="seksi-kepala"><h2 class="judul-seksi" data-judul>Penyimpanan Offline</h2><span class="teks-kecil" id="ringkasOffline"></span></div>' +

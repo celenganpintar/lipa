@@ -365,6 +365,14 @@ mark { background: var(--primary); color: #1B1B1B; border-radius: 4px; padding: 
 .geser-wadah { position: relative; width: 100%; height: 100%; display: grid; place-items: center; overflow: hidden; }
 .geser-spread { display: flex; gap: 0; box-shadow: 0 10px 30px rgba(0,0,0,.18); }
 .geser-spread .halaman-pdf { position: relative; }
+/* pemberitahuan tanpa tombol tidak menghalangi sentuhan di halaman baca */
+#pembaca ~ #toast-wadah .toast:not(:has(button)) { pointer-events: none; }
+/* mode Gulir: halaman berurutan ke bawah */
+#pembaca[data-jenis="gulir"] { touch-action: manipulation; }
+.gulir-wadah { position: relative; width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; outline: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: calc(var(--aman-atas) + 76px) 0 calc(var(--aman-bawah) + 84px); }
+.gulir-wadah .halaman-pdf { flex: none; }
+.gulir-wadah .halaman-pdf canvas { object-fit: contain; }
 .bilah-atas, .bilah-bawah {
   position: absolute; left: 50%; transform: translateX(-50%); width: calc(100% - 24px); max-width: 620px; z-index: 5;
   background: var(--surface); border: var(--garis-tebal); border-radius: var(--pill); display: flex; align-items: center; gap: 4px; padding: 0 8px; height: 56px;

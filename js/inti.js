@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var L = window.Lipa = window.Lipa || {};
-  L.VERSI = '1.2.1';
+  L.VERSI = '1.3.0';
 
   /* ================= DOM & format ================= */
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -58,7 +58,7 @@
     katalog: simpan.get('lipa:katalog', null),
     progres: simpan.get('lipa:progres', {}),
     favorit: simpan.get('lipa:favorit', []),
-    pref: Object.assign({ tema: 'sistem', modeBaca: 'terang', efek: 'kertas' }, simpan.get('lipa:pref', {})),
+    pref: Object.assign({ tema: 'sistem', modeBaca: 'terang', efek: 'kertas', cara: 'buku' }, simpan.get('lipa:pref', {})),
     offline: new Set(),
     online: navigator.onLine !== false,
     admin: simpan.get('lipa:admin', null),

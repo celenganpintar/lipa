@@ -1,5 +1,5 @@
 /* Lipa — pembaca.js
- * Halaman baca layar penuh: PDF.js + StPageFlip (efek kertas) atau mode Geser, render malas ±3 halaman, mode Terang/Sepia/Malam,
+ * Halaman baca layar penuh: PDF.js + StPageFlip (efek kertas), mode Geser, atau mode Gulir ke bawah; render malas ±3 halaman, mode Terang/Sepia/Malam,
  * lompat halaman, zoom cubit, layar penuh, simpan halaman terakhir, dan catatan baca. */
 (function () {
   'use strict';
@@ -45,6 +45,7 @@
       '<div class="panggung" id="panggung"></div>' +
       '<div class="bilah-atas"><button type="button" class="ikon-btn" data-tutup aria-label="Kembali">' + ikon('chevron-left') + '</button>' +
       '<div class="judul">' + esc(b.judul) + '</div>' +
+      '<button type="button" class="ikon-btn" data-ganti-cara></button>' +
       '<button type="button" class="ikon-btn" data-buka-mode aria-label="Mode baca">' + ikon('sun-moon') + '</button>' +
       '<button type="button" class="ikon-btn" data-bagikan aria-label="Bagikan">' + ikon('share-2') + '</button>' +
       '<button type="button" class="ikon-btn" data-layar aria-label="Layar penuh"' + (document.fullscreenEnabled ? '' : ' hidden') + '>' + ikon('maximize-2') + '</button></div>' +
@@ -59,7 +60,7 @@
     if (L.anim.lenis) L.anim.lenis.stop();
     if (window.Motion && !L.anim.kurangGerak) Motion.animate(akar, { opacity: [0, 1] }, { duration: .2 });
 
-    sesi = { buku: b, akar: akar, ctrl: new AbortController(), mode: modeAwal, efek: S.pref.efek || 'kertas', cur: 0, n: 0, generasi: 0, selesaiDitampilkan: false, antre: [], sibuk: false };
+    sesi = { buku: b, akar: akar, ctrl: new AbortController(), mode: modeAwal, efek: S.pref.efek || 'kertas', cara: S.pref.cara === 'gulir' ? 'gulir' : 'buku', cur: 0, n: 0, generasi: 0, selesaiDitampilkan: false, antre: [], sibuk: false };
     pasangKontrol();
     mulaiMuat();
   };
@@ -124,7 +125,7 @@
     sesi = null;
     try { s.ctrl.abort(); } catch (e) { }
     hentikanSembunyi(s);
-    if (s.flip) try { s.flip.destroy(); } catch (e) { }
+    hancurkanFlip(s);
     (s.halamanEl || []).forEach(lepasKanvas);
     if (s.doc) try { s.doc.destroy(); } catch (e) { }
     window.removeEventListener('resize', s.saatUbahUkuran);
@@ -142,15 +143,29 @@
   function ukuranPanggung() { var pg = $('#panggung', sesi.akar); return { w: pg.clientWidth, h: pg.clientHeight, el: pg }; }
   function inginLanskap(w, h) { return w > h || w >= 768; }
 
+  /** StPageFlip tidak menghentikan putaran gambar & pendengar resize miliknya saat dihancurkan; dibereskan di sini. */
+  function hancurkanFlip(s) {
+    var f = s.flip; if (!f) return;
+    s.flip = null;
+    try {
+      window.removeEventListener('resize', f.getUI().onResize);
+      f.getRender().render = function () { };
+      f.destroy();
+    } catch (e) { }
+  }
+
   function bangun(mulai) {
     var s = sesi;
     s.generasi++;
-    if (s.flip) { try { s.flip.destroy(); } catch (e) { } s.flip = null; }
+    hancurkanFlip(s);
+    clearTimeout(s.waktuJaga);
     (s.halamanEl || []).forEach(lepasKanvas);
     var u = ukuranPanggung();
     s.lanskap = inginLanskap(u.w, u.h);
     var pakaiKertas = s.efek === 'kertas' && !L.anim.kurangGerak && window.St && window.St.PageFlip;
-    s.jenis = pakaiKertas ? 'kertas' : 'geser';
+    s.jenis = s.cara === 'gulir' ? 'gulir' : pakaiKertas ? 'kertas' : 'geser';
+    s.akar.dataset.jenis = s.jenis;
+    tandaiCara();
     u.el.innerHTML = '';
     s.halamanEl = [];
     for (var i = 0; i < s.n; i++) {
@@ -160,7 +175,9 @@
       d.innerHTML = '<span class="nomor">' + (i + 1) + '</span>';
       s.halamanEl.push(d);
     }
-    if (pakaiKertas) bangunKertas(u, mulai); else bangunGeser(u, mulai);
+    if (s.jenis === 'gulir') bangunGulir(u, mulai);
+    else if (s.jenis === 'kertas') bangunKertas(u, mulai);
+    else bangunGeser(u, mulai);
   }
 
   function bangunKertas(u, mulai) {
@@ -175,11 +192,10 @@
       minWidth: s.lanskap ? 100 : Math.ceil(u.w / 2) + 1, maxWidth: 2000, minHeight: 100, maxHeight: 4000,
       showCover: true, usePortrait: true, mobileScrollSupport: false, flippingTime: 600, maxShadowOpacity: 0.4,
       drawShadow: true, startPage: mulai, disableFlipByClick: true, clickEventForward: true, swipeDistance: 30,
-      showPageCorners: true, autoSize: true, useMouseEvents: true
+      // sentuhan ditangani sendiri di pasangKontrol: penanganan bawaan hanya menerima geseran di area sudut dan macet bila gestur dipotong sistem
+      showPageCorners: false, autoSize: true, useMouseEvents: false
     });
     s.flip.loadFromHTML(s.halamanEl);
-    s.flipState = 'read';
-    s.flip.on('changeState', function (e) { s.flipState = e.data; });
     s.flip.on('flip', function (e) { saatPindah(Number(e.data)); });
     s.flip.on('changeOrientation', function () { s.ukuranHal = null; renderJendela(); });
     saatPindah(s.flip.getCurrentPageIndex());
@@ -230,16 +246,97 @@
     saatPindah(hal[0]);
   }
 
+  /* --- mode Gulir: semua halaman berurutan ke bawah seperti PDF biasa --- */
+  function ukuranHalGulir() {
+    var s = sesi, el = $('.gulir-wadah', s.akar);
+    var lebar = el ? el.clientWidth : ukuranPanggung().w;
+    var w = Math.floor(Math.min(lebar >= 768 ? lebar - 48 : lebar, 900));
+    return { w: w, h: Math.floor(w / s.rasio) };
+  }
+  function bangunGulir(u, mulai) {
+    var s = sesi;
+    var wadah = document.createElement('div');
+    wadah.className = 'gulir-wadah';
+    wadah.tabIndex = 0;
+    wadah.setAttribute('aria-label', 'Isi buku, gulir ke bawah');
+    wadah.setAttribute('data-lenis-prevent', '');
+    u.el.appendChild(wadah);
+    s.lebarGulir = u.w;
+    var uk = ukuranHalGulir();
+    s.halamanEl.forEach(function (d) { d.style.width = uk.w + 'px'; d.style.height = uk.h + 'px'; wadah.appendChild(d); });
+    var tertunda = false;
+    wadah.addEventListener('scroll', function () {
+      if (tertunda) return;
+      tertunda = true;
+      requestAnimationFrame(function () {
+        tertunda = false;
+        if (sesi !== s || !wadah.isConnected) return;
+        if (s.gulirTuju != null && Math.abs(wadah.scrollTop - s.gulirTuju) < 2) return;   // gulir dari lompat(), bukan dari jari
+        s.gulirTuju = null;
+        var i = halGulir(wadah);
+        if (i !== s.cur) saatPindah(i);
+      });
+    }, { passive: true });
+    gulirKe(mulai);
+    try { wadah.focus({ preventScroll: true }); } catch (e) { }
+  }
+  /** Halaman yang berada di tengah layar; ujung atas/bawah selalu halaman pertama/terakhir. */
+  function halGulir(wadah) {
+    var s = sesi;
+    if (wadah.scrollTop <= 2) return 0;
+    if (wadah.scrollTop + wadah.clientHeight >= wadah.scrollHeight - 2) return s.n - 1;
+    var tengah = wadah.scrollTop + wadah.clientHeight / 2, a = 0, b = s.n - 1;
+    while (a < b) { var m = (a + b + 1) >> 1; if (s.halamanEl[m].offsetTop <= tengah) a = m; else b = m - 1; }
+    return a;
+  }
+  function gulirKe(i) {
+    var s = sesi, wadah = $('.gulir-wadah', s.akar), d = s.halamanEl[i];
+    var sisa = wadah.clientHeight - d.offsetHeight;
+    wadah.scrollTop = i === 0 ? 0 : d.offsetTop - (sisa > 0 ? sisa / 2 : 0);
+    s.gulirTuju = wadah.scrollTop;
+    saatPindah(i);
+  }
+  function halTampil() {
+    var s = sesi;
+    return s.jenis === 'kertas' ? halTerlihat() : s.jenis === 'gulir' ? [s.cur] : spread(s.geserIdx);
+  }
+  function tandaiCara() {
+    var s = sesi, b = $('[data-ganti-cara]', s.akar), gulir = s.cara === 'gulir';
+    b.innerHTML = ikon(gulir ? 'book-open' : 'gallery-vertical');
+    b.setAttribute('aria-label', gulir ? 'Baca seperti buku' : 'Baca dengan gulir ke bawah');
+  }
+  function gantiCara(cara) {
+    var s = sesi; if (!s || cara === s.cara) return;
+    s.cara = cara;
+    S.pref.cara = cara; L.simpanPref();
+    if (s.n) bangun(halJangkar()); else tandaiCara();
+    tahanBilah();
+    L.toast(cara === 'gulir' ? 'Mode Gulir: geser ke bawah' : 'Mode Buku: geser ke samping', 'info', { durasi: 1800 });
+  }
+
   /* ================= navigasi halaman ================= */
-  /** StPageFlip memeriksa "klik di sudut" juga untuk flipNext/flipPrev; saat buku berada di tengah layar
-   *  pemeriksaan itu gagal, jadi pemeriksaan dimatikan sesaat ketika kita sendiri yang membalik. */
+  /** Balik satu lembar. Titik lipatan dihitung dari posisi buku yang sebenarnya agar sama di semua ukuran layar,
+   *  lalu dijaga: bila animasi tidak tuntas, halaman tujuan tetap ditampilkan. */
   function balikKertas(maju) {
-    var s = sesi, set = s.flip.getSettings(), lama = set.disableFlipByClick;
+    var s = sesi, f = s.flip, r = f.getRender(), set = f.getSettings(), lama = set.disableFlipByClick;
+    r.finishAnimation();                       // ketukan beruntun: tuntaskan lembar sebelumnya dulu
+    var t = halTerlihat(), tuju = maju ? t[t.length - 1] + 1 : t[0] - 1;
+    if (tuju < 0 || tuju >= s.n) return;
+    var k = r.getRect(), tegak = f.getOrientation() === 'portrait';
     set.disableFlipByClick = false;
-    try { if (maju) s.flip.flipNext('bottom'); else s.flip.flipPrev('bottom'); } finally { set.disableFlipByClick = lama; }
+    try {
+      f.getFlipController().flip({ x: k.left + (maju ? 2 * k.pageWidth - 10 : (tegak ? k.pageWidth : 0) + 10), y: k.top + k.height - 2 });
+    } catch (e) { } finally { set.disableFlipByClick = lama; }
+    clearTimeout(s.waktuJaga);
+    s.waktuJaga = setTimeout(function () {
+      if (sesi !== s || s.flip !== f) return;
+      try { r.finishAnimation(); } catch (e) { }
+      if (halTerlihat().indexOf(tuju) < 0) { f.turnToPage(tuju); saatPindah(f.getCurrentPageIndex()); }
+    }, 1000);
   }
   function berikut() {
     var s = sesi; if (!s || !s.n) return;
+    if (s.jenis === 'gulir') { if (s.cur < s.n - 1) gulirKe(s.cur + 1); return; }
     if (s.jenis === 'kertas') {
       var t = halTerlihat();
       if (t[t.length - 1] + 1 >= s.n) { tampilkanSelesai(); return; }
@@ -252,6 +349,7 @@
   }
   function sebelum() {
     var s = sesi; if (!s || !s.n) return;
+    if (s.jenis === 'gulir') { if (s.cur > 0) gulirKe(s.cur - 1); return; }
     if (s.jenis === 'kertas') { if (halTerlihat()[0] > 0) balikKertas(false); return; }
     var prv = spread(s.geserIdx)[0] - 1;
     if (prv < 0) return;
@@ -261,14 +359,15 @@
   function lompat(i) {
     var s = sesi; if (!s || !s.n) return;
     i = Math.max(0, Math.min(s.n - 1, i));
-    if (s.jenis === 'kertas') { s.flip.turnToPage(i); saatPindah(s.flip.getCurrentPageIndex()); }
+    if (s.jenis === 'gulir') gulirKe(i);
+    else if (s.jenis === 'kertas') { s.flip.getRender().finishAnimation(); clearTimeout(s.waktuJaga); s.flip.turnToPage(i); saatPindah(s.flip.getCurrentPageIndex()); }
     else { s.geserIdx = spread(i)[0]; tampilGeser(0); }
   }
 
   function saatPindah(i) {
     var s = sesi; if (!s) return;
     s.cur = i;
-    var tampil = s.jenis === 'kertas' ? halTerlihat() : spread(s.geserIdx);
+    var tampil = halTampil();
     var akhir = tampil[tampil.length - 1];
     // jangkar = halaman yang sedang dibaca; dipertahankan saat HP diputar (1 ⇄ 2 halaman)
     if (tampil.length === 1 || s.jangkar == null || tampil.indexOf(s.jangkar) < 0) s.jangkar = tampil[0];
@@ -281,7 +380,7 @@
   }
 
   function halJangkar() {
-    var s = sesi, t = s.jenis === 'kertas' ? halTerlihat() : spread(s.geserIdx);
+    var s = sesi, t = halTampil();
     return s.jangkar != null && t.indexOf(s.jangkar) >= 0 ? s.jangkar : t[0];
   }
   function halTerlihat() {
@@ -303,6 +402,7 @@
   function ukuranHalaman() {
     var s = sesi;
     if (s.jenis === 'geser') return ukuranHalGeser();
+    if (s.jenis === 'gulir') return ukuranHalGulir();
     try {
       var r = s.flip.getBoundsRect();
       return { w: Math.floor(r.pageWidth), h: Math.floor(r.height) };
@@ -310,7 +410,7 @@
   }
   function renderJendela() {
     var s = sesi; if (!s || !s.doc) return;
-    var tampil = s.jenis === 'kertas' ? halTerlihat() : spread(s.geserIdx);
+    var tampil = halTampil();
     var pusat = tampil[0], dekat = [];
     tampil.forEach(function (i) { dekat.push(i); });
     for (var k = 1; k <= 3; k++) { dekat.push(pusat + tampil.length - 1 + k, pusat - k); }
@@ -326,7 +426,7 @@
     if (i === undefined) return;
     s.sibuk = true;
     renderHal(i).catch(function () { }).then(function () {
-      if (sesi === s) { s.sibuk = false; jalankanAntre(gen); }
+      if (sesi === s) { s.sibuk = false; jalankanAntre(s.generasi); }   // generasi terbaru: tampilan bisa berganti saat halaman lama masih digambar
     });
   }
   function renderHal(i) {
@@ -364,6 +464,8 @@
     $('[data-bagikan]', a).onclick = function () { L.tampilan.bagikan(s.buku); };
     $('[data-buka-mode]', a).onclick = function () { bukaMode(); };
     $('[data-zoom]', a).onclick = function () { bukaZoom(); };
+    $('[data-ganti-cara]', a).onclick = function () { gantiCara(s.cara === 'gulir' ? 'buku' : 'gulir'); };
+    tandaiCara();
     var tl = $('[data-layar]', a);
     tl.onclick = function () {
       if (document.fullscreenElement) document.exitFullscreen().catch(function () { });
@@ -377,27 +479,41 @@
 
     // ketuk: kiri = mundur, kanan = maju, tengah = tampil/sembunyi bilah, ketuk 2x tengah = zoom
     var pg = $('#panggung', a), mulai = null, ketukTerakhir = 0, waktuKetuk = null;
-    pg.addEventListener('pointerdown', function (e) { mulai = { x: e.clientX, y: e.clientY, t: Date.now() }; }, true);
+    function balik(dx) { mulai = null; if (dx < 0) berikut(); else sebelum(); }
+    function mendatar(dx, dy, min) { return s.jenis !== 'gulir' && s.n && Math.abs(dx) > min && Math.abs(dx) > Math.abs(dy) * 1.2; }
+    pg.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary) { mulai = null; return; }                     // jari kedua: bukan geser
+      // 24 px di tepi layar milik gestur "kembali" HP: di sana halaman baru dibalik saat jari diangkat
+      mulai = { x: e.clientX, y: e.clientY, t: Date.now(), tepi: e.clientX < 24 || e.clientX > window.innerWidth - 24 };
+    }, true);
+    pg.addEventListener('pointermove', function (e) {
+      if (!mulai || mulai.tepi || !e.isPrimary) return;
+      var dx = e.clientX - mulai.x;
+      if (mendatar(dx, e.clientY - mulai.y, 28)) balik(dx);
+    }, true);
+    pg.addEventListener('pointercancel', function () { mulai = null; }, true);
     pg.addEventListener('pointerup', function (e) {
       if (!mulai || !s.n) return;
-      var dx = e.clientX - mulai.x, dy = e.clientY - mulai.y, dt = Date.now() - mulai.t;
-      var m = mulai; mulai = null;
-      if (s.jenis === 'geser' && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) { if (dx < 0) berikut(); else sebelum(); return; }
-      if (Math.abs(dx) > 10 || Math.abs(dy) > 10 || dt > 400) return;
-      // tunggu sebentar: bila StPageFlip sudah membalik (klik tepat di sudut), jangan membalik dua kali
-      setTimeout(function () {
-        if (sesi !== s || (s.jenis === 'kertas' && (s.flipState === 'flipping' || s.flipState === 'user_fold'))) return;
-        var r = pg.getBoundingClientRect(), rel = (m.x - r.left) / r.width;
+      var m = mulai, dx = e.clientX - m.x, dy = e.clientY - m.y, dt = Date.now() - m.t;
+      mulai = null;
+      if (mendatar(dx, dy, 28)) { balik(dx); return; }
+      if (Math.abs(dx) > 12 || Math.abs(dy) > 12 || dt > 500) return;
+      var r = pg.getBoundingClientRect(), rel = (m.x - r.left) / r.width;
+      if (s.jenis !== 'gulir') {
         if (rel < 0.28) { sebelum(); return; }
         if (rel > 0.72) { berikut(); return; }
-        var kini = Date.now();
-        if (kini - ketukTerakhir < 300) { clearTimeout(waktuKetuk); ketukTerakhir = 0; bukaZoom(); return; }
-        ketukTerakhir = kini;
-        waktuKetuk = setTimeout(tukarBilah, 260);
-      }, 40);
+      }
+      var kini = Date.now();
+      if (kini - ketukTerakhir < 300) {
+        clearTimeout(waktuKetuk); ketukTerakhir = 0;
+        var hal = s.jenis === 'gulir' && e.target.closest ? e.target.closest('.halaman-pdf') : null;
+        bukaZoom(hal ? Number(hal.dataset.n) : null); return;
+      }
+      ketukTerakhir = kini;
+      waktuKetuk = setTimeout(tukarBilah, 300);
     }, true);
     pg.addEventListener('wheel', function (e) {
-      if (e.ctrlKey || !s.n || s._roda) return;
+      if (e.ctrlKey || !s.n || s._roda || s.jenis === 'gulir') return;
       if (Math.abs(e.deltaY) < 30 && Math.abs(e.deltaX) < 30) return;
       s._roda = true; setTimeout(function () { s._roda = false; }, 450);
       if ((e.deltaY || e.deltaX) > 0) berikut(); else sebelum();
@@ -405,6 +521,7 @@
 
     s.saatTombol = function (e) {
       if (!sesi || document.querySelector('.latar') || $('.zoom-lapis', a)) { if (e.key === 'Escape' && $('.zoom-lapis', a)) tutupZoom(); return; }
+      if (s.jenis === 'gulir' && (e.key === 'PageDown' || e.key === 'PageUp')) return;   // gulir bawaan browser
       if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); berikut(); }
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); sebelum(); }
       else if (e.key === 'Escape') keluar();
@@ -418,7 +535,9 @@
         if (!sesi || !sesi.n) return;
         var u = ukuranPanggung();
         var halKini = halJangkar();
-        if (inginLanskap(u.w, u.h) !== sesi.lanskap || sesi.jenis === 'geser') bangun(halKini);
+        if (sesi.jenis === 'gulir') { if (u.w !== sesi.lebarGulir) bangun(halKini); return; }   // tinggi berubah (bilah alamat) = biarkan
+        var arahBeda = sesi.flip && (sesi.flip.getOrientation() === 'landscape') !== sesi.lanskap;
+        if (inginLanskap(u.w, u.h) !== sesi.lanskap || arahBeda || sesi.jenis === 'geser') bangun(halKini);
         else { sesi.halamanEl.forEach(function (d) { d._kunci = null; }); renderJendela(); }
       }, 250);
     };
@@ -454,7 +573,9 @@
     }).join('');
     var lb = L.bukaLembar('<div class="baris"><img src="img/afilio-simbol.webp" alt="" width="56" height="56" style="width:56px"><h3 class="isi">Mode Baca</h3></div>' +
       '<div class="baris" style="gap:10px;align-items:stretch">' + kartu + '</div>' +
-      '<div class="baris antara"><span class="label">Efek balik</span><div class="segmen" style="width:180px" data-efek>' +
+      '<div class="baris antara"><span class="label">Cara membaca</span><div class="segmen" style="width:180px" data-cara>' +
+      '<button type="button" class="' + (s.cara === 'buku' ? 'aktif' : '') + '" data-nilai="buku" aria-pressed="' + (s.cara === 'buku') + '">Buku</button><button type="button" class="' + (s.cara === 'gulir' ? 'aktif' : '') + '" data-nilai="gulir" aria-pressed="' + (s.cara === 'gulir') + '">Gulir</button></div></div>' +
+      '<div class="baris antara"' + (s.cara === 'gulir' ? ' hidden' : '') + '><span class="label">Efek balik</span><div class="segmen" style="width:180px" data-efek>' +
       '<button type="button" class="' + (s.efek === 'kertas' ? 'aktif' : '') + '" data-nilai="kertas">Kertas</button><button type="button" class="' + (s.efek === 'geser' ? 'aktif' : '') + '" data-nilai="geser">Geser</button></div></div>', { fokus: false });
     lb.el.addEventListener('click', function (e) {
       var m = e.target.closest('[data-pilih-mode]');
@@ -465,6 +586,8 @@
         lb.tutup();
         return;
       }
+      var cr = e.target.closest('[data-cara] button');
+      if (cr) { lb.tutup(); gantiCara(cr.dataset.nilai); return; }
       var ef = e.target.closest('[data-efek] button');
       if (ef && ef.dataset.nilai !== s.efek) {
         s.efek = ef.dataset.nilai;
@@ -505,10 +628,10 @@
   }
 
   /* ================= zoom (cubit & geser) ================= */
-  function bukaZoom() {
+  function bukaZoom(hal) {
     var s = sesi; if (!s || !s.doc) return;
     tahanBilah();
-    var i = s.jenis === 'kertas' ? halTerlihat()[0] : spread(s.geserIdx)[0];
+    var i = hal != null ? hal : halTampil()[0];
     var lapis = L.el('<div class="zoom-lapis" role="dialog" aria-label="Perbesar halaman ' + (i + 1) + '"><div class="zoom-kanvas"></div>' +
       '<button type="button" class="ikon-btn tutup" aria-label="Tutup zoom">' + ikon('x') + '</button>' +
       '<div class="kontrol-zoom"><button type="button" class="ikon-btn" data-z="-1" aria-label="Perkecil">' + ikon('zoom-out') + '</button>' +
